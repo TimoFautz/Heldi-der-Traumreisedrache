@@ -1,0 +1,4 @@
+/* game.css – Canvas und HUD */
+#canvas{width:100%;max-width:calc(100vh*16/9);max-height:100vh;aspect-ratio:16/9;background:#2a2070;image-rendering:auto}
+#hud{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:14px;align-items:center;font-size:1.1rem;text-shadow:0 2px 3px #000}
+#btn-pause{margin-left:auto;padding:4px 12px}

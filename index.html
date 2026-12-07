@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Heldi – Der Traumreisedrache</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/ui.css">
+</head>
+<body>
+<main id="app">
+  <canvas id="canvas" width="800" height="450"></canvas>
+  <div id="hud" class="hidden">⭐ <span id="hud-stars">0</span> 💎 <span id="hud-shards">0</span> Punkte: <span id="hud-score">0</span> <button id="btn-pause" aria-label="Pause">⏸</button></div>
+
+  <section id="screen-menu" class="screen">
+    <h1>🐉 Heldi</h1><p>Der Traumreisedrache</p>
+    <p id="menu-stats"></p>
+    <div id="level-list"></div>
+    <button id="btn-gyro" class="secondary">📱 Neigungssteuerung aktivieren</button>
+    <p class="hint">Desktop: A/D bewegen, Leertaste springen · Mobil: neigen + tippen</p>
+  </section>
+
+  <section id="screen-task" class="screen hidden">
+    <h2 id="task-story"></h2><p id="task-question"></p>
+    <div id="task-answers"></div><p id="task-feedback"></p>
+  </section>
+
+  <section id="screen-pause" class="screen hidden">
+    <h2>Pause</h2>
+    <button id="btn-resume">Weiter</button><button id="btn-quit" class="secondary">Zum Menü</button>
+  </section>
+
+  <section id="screen-result" class="screen hidden">
+    <h2 id="result-title"></h2><p id="result-text"></p>
+    <button id="btn-next">Weiter</button>
+  </section>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+/* style.css – Grundlayout, Farben, responsives Verhalten */
+:root{--bg:#1b1446;--accent:#ffcf33;--green:#4cd964;--text:#fff;}
+*{box-sizing:border-box;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:"Comic Sans MS","Trebuchet MS",sans-serif;overflow:hidden}
+#app{position:relative;width:100vw;height:100vh;display:flex;align-items:center;justify-content:center}
+.hidden{display:none!important}
+@media (max-width:600px){h1{font-size:2rem}}
