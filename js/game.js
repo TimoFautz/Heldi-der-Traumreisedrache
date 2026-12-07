@@ -32,7 +32,7 @@ export class Game {
     this.cheeses = L.cheese.map(([x, above]) => new Cheese(x, this.groundY - above - 34));
     this.boggarts = L.boggarts.map(([a, b]) => new Boggart(a, b, this.groundY));
     this.cheese = 0; this.total = L.cheese.length; this.score = 0; this.hitT = 0; this.cd = 1; this.acc = 0;
-    this.running = true; this.paused = false; this.input.consumeJump(); this.last = performance.now();
+    this.running = true; this.paused = false; this.input.consumeJump(); this.cb.onHud(this); this.last = performance.now();
     const id = ++this.loopId; requestAnimationFrame(t => this.loop(t, id));
   }
   stop() { this.running = false; this.loopId++; }
@@ -41,7 +41,7 @@ export class Game {
   loop(now, id) {
     if (!this.running || id !== this.loopId) return;
     const frame = Math.min((now - this.last) / 1000, W.maxFrameTime); this.last = now;
-    this.fps = this.fps ? this.fps * 0.9 + (1 / Math.max(frame, 1e-3)) * 0.1 : 60;
+    window.heldiFps = this.fps = this.fps ? this.fps * 0.9 + (1 / Math.max(frame, 1e-3)) * 0.1 : 60;
     if (!this.paused) {
       this.acc += frame;                                             // Fixed-Timestep: Zeit sammeln, in festen Schritten simulieren
       while (this.acc >= W.fixedStep && !this.paused) { this.update(W.fixedStep); this.acc -= W.fixedStep; }

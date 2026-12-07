@@ -13,44 +13,8 @@
 <link rel="stylesheet" href="css/ui.css">
 </head>
 <body>
-<main id="app">
-  <canvas id="canvas"></canvas>
-  <div id="hud" class="hidden">🧀 Käse <span id="hud-cheese">0</span>/<span id="hud-total">5</span> · Punkte <span id="hud-score">0</span> <button id="btn-pause" aria-label="Pause">⏸</button></div>
-  <!-- Virtuelle Richtungsbuttons: NUR Fallback für Mobilgeräte ohne Gyroskop -->
-  <div id="pad" class="hidden"><button data-dir="-1">◀</button><button data-dir="1">▶</button></div>
-
-  <section id="screen-menu" class="screen">
-    <h1>🐉 Heldi</h1><p>Der Traumreisedrache</p><p id="menu-stats"></p>
-    <div id="level-list"></div>
-    <p class="hint">Desktop: A/D laufen, Leertaste springen · Mobil: Gerät neigen, Bildschirm berühren = springen</p>
-  </section>
-
-  <section id="screen-scene" class="screen hidden">
-    <h2 id="scene-title"></h2>
-    <canvas id="scene-canvas" width="480" height="270"></canvas>
-    <video id="scene-video" class="hidden" playsinline></video>
-    <button id="scene-skip">Weiter ▶</button>
-  </section>
-
-  <section id="screen-task" class="screen hidden">
-    <h2 id="task-story"></h2><p id="task-question"></p>
-    <div id="task-answers"></div><p id="task-feedback"></p>
-  </section>
-
-  <section id="screen-pause" class="screen hidden">
-    <h2>Pause</h2><button id="btn-resume">Weiter</button><button id="btn-quit" class="secondary">Zum Menü</button>
-  </section>
-
-  <section id="screen-result" class="screen hidden">
-    <h2 id="result-title"></h2><p id="result-text"></p><button id="btn-next">Zum Menü</button>
-  </section>
-
-  <!-- Dialogbox (Bilderbuch-Stil) -->
-  <div id="dialog" class="hidden">
-    <div id="dialog-box"><canvas id="dialog-portrait" width="72" height="72"></canvas>
-      <div><strong id="dialog-speaker"></strong><p id="dialog-text"></p><small>Tippen zum Weiterlesen</small></div></div>
-  </div>
-</main>
+<!-- Der SceneManager hält hier IMMER nur die DOM-Elemente der einen aktiven Szene -->
+<main id="app"><div id="scene-root"></div></main>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

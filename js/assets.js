@@ -10,6 +10,9 @@ const MANIFEST = {
   cheese:   { file: 'cheese.png',   color: '#ffd93b', shape: 'rect',   label: 'Käse' },
   merchant: { file: 'merchant.png', color: '#c78a4b', shape: 'rect',   label: 'Händler' }
 };
+MANIFEST.room = { file: 'room.png', color: '#35306b', shape: 'rect', label: '' };
+MANIFEST.menubg = { file: 'menu-bg.png', color: '#2a2070', shape: 'rect', label: '' };
+MANIFEST.logo = { file: 'logo.png', color: '#fff', shape: 'rect', label: '' };
 for (let i = 1; i <= 5; i++) MANIFEST['bg' + i] = { file: `bg-${i}.png`, color: '#888', shape: 'rect', label: '' };
 
 export class Assets {
@@ -34,11 +37,12 @@ export class Assets {
     ctx.fillStyle = '#000'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(m.label, x + w / 2, y + h / 2); ctx.textAlign = 'left';
   }
-  /** Hintergrund eines Levels (Bild bg-<id>.png oder einfarbiger Platzhalter). */
-  static drawBackground(ctx, level, w, h) {
-    const img = Assets.images['bg' + level.id];
+  /** Hintergrund: Bild `key` oder einfarbiger Platzhalter mit Beschriftung. */
+  static drawBg(ctx, key, w, h, color, label) {
+    const img = Assets.images[key];
     if (img) return ctx.drawImage(img, 0, 0, w, h);
-    ctx.fillStyle = level.sky; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.font = '28px sans-serif'; ctx.fillText(`Hintergrund: ${level.name}`, 20, 90);
+    ctx.fillStyle = color; ctx.fillRect(0, 0, w, h);
+    if (label) { ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.font = '24px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText('Hintergrund: ' + label, 16, 40); }
   }
+  static drawBackground(ctx, level, w, h) { Assets.drawBg(ctx, 'bg' + level.id, w, h, level.sky, level.place); }
 }

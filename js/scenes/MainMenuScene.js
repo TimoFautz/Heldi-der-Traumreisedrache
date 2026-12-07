@@ -1,0 +1,41 @@
+/**
+ * MainMenuScene.js – Zweck: Hauptmenü (Hintergrund, Logo, Levelauswahl, Einstellungen). Keine Spielwelt!
+ * Ergebnis: das gewählte Level. sensors.enable() läuft direkt im Klick (iOS verlangt eine Nutzergeste).
+ */
+import { Scene } from './Scene.js';
+import { Assets } from '../assets.js';
+import { LEVELS } from '../levels.js';
+import { Storage } from '../storage.js';
+
+export class MainMenuScene extends Scene {
+  build(el) {
+    el.innerHTML = `<canvas class="stage"></canvas><div class="screen clear">
+      <div class="logo-box"><h1>🐉 Heldi</h1></div><p>Der Traumreisedrache</p><p class="stats"></p>
+      <div class="levels"></div><button class="secondary btn-set">⚙ Einstellungen</button>
+      <div class="settings hidden"><label><input type="checkbox" class="chk-tilt"> Neigungssteuerung (Handy)</label>
+        <button class="secondary btn-reset">Fortschritt zurücksetzen</button></div></div>`;
+  }
+  start() {
+    const { save, sensors, input } = this.ctx, q = s => this.el.querySelector(s);
+    const paint = () => { const c = q('.stage'), d = devicePixelRatio || 1; c.width = c.clientWidth * d; c.height = c.clientHeight * d;
+      const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); Assets.drawBg(x, 'menubg', c.clientWidth, c.clientHeight, '#2a2070', 'Menü-Hintergrund'); };
+    paint(); this.onResize = paint; window.addEventListener('resize', paint);
+    if (Assets.images.logo) q('.logo-box').innerHTML = `<img class="logo" src="${Assets.images.logo.src}" alt="Heldi">`;
+    q('.stats').textContent = `⭐ ${save.stars} · Punkte ${save.score} · Aufgaben richtig ${save.learning.correct}/${save.learning.total}`;
+    LEVELS.forEach(l => {
+      const b = document.createElement('button'); b.textContent = l.title; b.disabled = l.id > save.unlockedLevel;
+      b.onclick = () => { const p = Input_wants(input, save) ? sensors.enable() : Promise.resolve(); p.then(() => this.finish(l)); };
+      q('.levels').appendChild(b);
+    });
+    q('.btn-set').onclick = () => q('.settings').classList.toggle('hidden');
+    q('.chk-tilt').checked = save.settings.tilt;
+    q('.chk-tilt').onchange = e => { save.settings.tilt = e.target.checked; Storage.save(save); };
+    let armed = false; const r = q('.btn-reset');
+    r.onclick = () => {
+      if (!armed) { armed = true; r.textContent = 'Sicher? Nochmal tippen'; return; }
+      Object.assign(save, Storage.defaults()); Storage.save(save); this.finish(null);   // null -> Menü wird neu aufgebaut
+    };
+  }
+  async exit() { window.removeEventListener('resize', this.onResize); await super.exit(); }
+}
+const Input_wants = (input, save) => input.constructor.isTouch && save.settings.tilt;
