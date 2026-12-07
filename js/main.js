@@ -12,6 +12,7 @@ import { Learning } from './learning.js';
 import { Assets } from './assets.js';
 import { DialogSystem } from './dialog.js';
 import { SceneManager } from './scenes.js';
+import { initDebug } from './debug.js';
 
 const $ = id => document.getElementById(id);
 const save = Storage.load(), ui = new UI(), sensors = new Sensors(), input = new Input(sensors);
@@ -54,4 +55,7 @@ $('btn-pause').addEventListener('click', () => { game.setPaused(true); ui.show('
 $('btn-resume').addEventListener('click', () => { game.setPaused(false); ui.show(null); });
 $('btn-quit').addEventListener('click', menu);
 $('btn-next').addEventListener('click', menu);
+window.addEventListener('resize', () => game.resize());
+window.addEventListener('orientationchange', () => setTimeout(() => game.resize(), 200));
+initDebug(game);
 Assets.preload().then(menu);

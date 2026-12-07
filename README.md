@@ -10,3 +10,6 @@ Statisch: HTML5, CSS3, Vanilla-JS (ES-Module), Canvas. Start über lokalen Serve
 ## Steuerung
 Desktop: A/D, Leertaste. Mobil: Neigen = laufen, Berühren = springen; ohne Gyroskop erscheinen Fallback-Buttons.
 Ziel: 5 Käse sammeln, zum Händler zurücklaufen und ihn erneut berühren.
+
+## Physik & Debug
+Alle Werte in `js/config.js` (PLAYER_CONFIG, WORLD_CONFIG). Live-Panel: `index.html?debug`. Physik läuft mit festem Zeitschritt (1/120 s) -> gleicher Sprung auf jedem Gerät.

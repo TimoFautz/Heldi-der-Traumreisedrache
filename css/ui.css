@@ -1,16 +1,24 @@
-/* ui.css – Menüs, Buttons, Aufgabenbildschirm */
-.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center;background:rgba(27,20,70,.93);overflow:auto}
-button{font:inherit;font-size:1.1rem;padding:12px 22px;border:0;border-radius:14px;background:var(--accent);color:#222;cursor:pointer;box-shadow:0 4px 0 #b8901a}
-button:active{transform:translateY(3px);box-shadow:none}
-button.secondary{background:#7a6cff;color:#fff;box-shadow:0 4px 0 #4a3fb5}
+/* ui.css – Screens, Buttons, Dialog. Alles flex/grid + relative Einheiten, nichts darf überlaufen. */
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--gap);
+  padding:calc(var(--sat) + 1rem) calc(var(--sar) + 1rem) calc(var(--sab) + 1rem) calc(var(--sal) + 1rem);
+  text-align:center;background:rgba(27,20,70,.94);overflow:hidden}
+h1{font-size:clamp(1.8rem,8vmin,3.4rem)} h2{font-size:clamp(1.2rem,5vmin,2.2rem)}
+p{max-width:36rem;overflow-wrap:anywhere}
+button{font:inherit;font-size:1rem;min-height:2.75rem;padding:.6em 1.2em;border:0;border-radius:.9em;background:var(--accent);color:#222;cursor:pointer;box-shadow:0 .25em 0 #b8901a}
+button:active{transform:translateY(.15em);box-shadow:none}
+button.secondary{background:#7a6cff;color:#fff;box-shadow:0 .25em 0 #4a3fb5}
 button:disabled{opacity:.45}
-#level-list,#task-answers{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
-#task-question{font-size:1.5rem;max-width:30ch}
-#task-feedback{min-height:1.5em;font-size:1.2rem}
+#level-list,#task-answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(40vw,9rem),1fr));gap:var(--gap);width:min(100%,42rem)}
+#task-question{font-size:clamp(1.1rem,4.5vmin,1.9rem)}
+#task-feedback{min-height:1.5em}
 .hint{font-size:.85rem;opacity:.8}
-#dialog{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:16px;z-index:20}
-#dialog-box{display:flex;gap:14px;align-items:center;background:#fff8e0;color:#3a2a10;border:4px solid var(--accent);border-radius:20px;padding:14px;max-width:640px;width:100%;font-size:1.15rem}
-#dialog-box p{margin:6px 0}
-#dialog-portrait{width:72px;height:72px;flex:none}
-#scene-canvas{max-width:90%;border-radius:16px}
-#scene-video{max-width:90%;max-height:60vh}
+#scene-canvas,#scene-video{width:min(100%,calc((100vh - 12rem) * 16 / 9));width:min(100%,calc((100dvh - 12rem) * 16 / 9));height:auto;aspect-ratio:16/9;max-height:55dvh;border-radius:1rem;background:#000}
+@media (max-height:480px){.hint{display:none} h1{font-size:1.6rem} .screen{gap:.4rem}}
+/* Dialog: unten, begrenzt auf den sichtbaren Bereich inkl. Safe Areas */
+#dialog{position:absolute;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;
+  padding:calc(var(--sat) + .5rem) calc(var(--sar) + .5rem) calc(var(--sab) + .75rem) calc(var(--sal) + .5rem)}
+#dialog-box{display:flex;gap:var(--gap);align-items:center;width:min(100%,42rem);max-height:100%;overflow:hidden;
+  background:#fff8e0;color:#3a2a10;border:.25rem solid var(--accent);border-radius:1.2rem;padding:.8rem;font-size:clamp(.95rem,3.4vmin,1.4rem)}
+#dialog-box>div{min-width:0;overflow-wrap:anywhere}
+#dialog-box p{margin:.3em 0}
+#dialog-portrait{flex:none;width:clamp(3rem,13vmin,5.5rem);height:auto;aspect-ratio:1}

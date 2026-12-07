@@ -1,0 +1,26 @@
+/**
+ * config.js – Zweck: ALLE Physik-/Spielwerte an EINER Stelle.
+ * Die Objekte sind absichtlich veränderbar: mit `index.html?debug` lassen sie sich live anpassen (debug.js).
+ * Einheiten: Pixel der LOGISCHEN Spielwelt (nicht Bildschirm-Pixel) und Sekunden.
+ *   Sprunghöhe  = jumpForce² / (2·gravity)        = 800² / 4000 = 160 px
+ *   Flugzeit    = 2·jumpForce / gravity           = 0,8 s
+ *   Sprungweite = moveSpeed · Flugzeit            = 420 · 0,8 = 336 px
+ */
+export const PLAYER_CONFIG = {
+  moveSpeed: 420,        // Laufgeschwindigkeit (px/s)
+  jumpForce: 800,        // Absprunggeschwindigkeit (px/s)
+  gravity: 2000,         // Erdbeschleunigung (px/s²)
+  maxFallSpeed: 1400,    // Fallgeschwindigkeits-Limit (px/s)
+  analogTilt: false,     // false = Neigung wirkt wie Taste (volle Geschwindigkeit) -> Sprungweite immer gleich
+  tiltDeadzoneDeg: 8,    // Neigung unter diesem Winkel = stehen bleiben
+  tiltFullDeg: 30,       // nur bei analogTilt: Winkel für volles Tempo
+  knockback: 80,         // Rückstoß bei Boggart-Treffer (px)
+  boggartSpeed: 100      // Boggart-Patrouille (px/s)
+};
+export const WORLD_CONFIG = {
+  fixedStep: 1 / 120,    // feste Physik-Schrittweite (s) – gleiche Simulation auf jedem Gerät
+  maxFrameTime: 0.1,     // längere Frames werden gekappt (z. B. nach Tab-Wechsel)
+  logicalHeight: 450,    // logische Höhe der Spielwelt
+  groundMargin: 60,      // Bodenhöhe von unten
+  minViewW: 520          // mindestens so viel Welt in der Breite sichtbar (Hochformat-Handy)
+};

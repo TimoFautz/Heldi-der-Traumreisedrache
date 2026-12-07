@@ -4,8 +4,9 @@
  */
 const LAYOUT = {
   width: 2400,
-  platforms: [{ x: 420, y: 300, w: 140 }, { x: 800, y: 250, w: 140 }, { x: 1300, y: 290, w: 160 }, { x: 1800, y: 240, w: 140 }],
-  cheese: [[470, 260], [850, 210], [1100, 340], [1350, 250], [1850, 200]],   // 5 Käse [x, y]
+  // Höhen ("above") = Abstand über dem Boden – unabhängig von der Bildschirmgröße
+  platforms: [{ x: 420, above: 80, w: 140 }, { x: 800, above: 130, w: 140 }, { x: 1300, above: 90, w: 160 }, { x: 1800, above: 140, w: 140 }],
+  cheese: [[470, 110], [850, 160], [1100, 20], [1350, 120], [1850, 170]],   // 5 Käse [x, Höhe über Boden]
   boggarts: [[700, 1000], [1000, 1250], [1500, 1750], [2000, 2250]]          // Patrouille [minX, maxX]
 };
 const line = (speaker, text) => ({ speaker, text, audio: null });
