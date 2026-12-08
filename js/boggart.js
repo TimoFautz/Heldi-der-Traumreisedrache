@@ -17,3 +17,23 @@ export class Boggart extends Entity {
 }
 export class Collectible extends Entity { constructor(x, y, key) { super(x, y, 34, 34, key); } }
 export class Npc extends Entity { constructor(x, groundY, key) { super(x, groundY - 64, 50, 64, key); } }
+/** Hindernis auf dem Boden (Kiste o. Ä.): Seitenkontakt = Rückstoß, von oben betretbar. */
+export class Obstacle extends Entity { constructor(x, w, h, groundY, key = 'obstacle') { super(x, groundY - h, w, h, key); } }
+/**
+ * Fliehender Boggart (reach-Mission): läuft nach rechts bis zum Levelende (endX).
+ * Deterministisch (kein Zufall): alle 4 s stolpert er 0,8 s; wartet, wenn der Spieler zu weit zurückliegt;
+ * hüpft über Hindernisse. Trägt optional ein Objekt (z. B. die Glocke) über dem Kopf.
+ */
+export class Chaser extends Entity {
+  constructor(x, groundY, key, endX, carry) { super(x, groundY - 40, 40, 40, key); this.groundY = groundY; this.endX = endX; this.carry = carry; this.t = 0; }
+  update(dt, g) {
+    this.t += dt;
+    let v = C.chaseSpeed;
+    if (this.x - g.player.x > C.chaseWaitDistance) v = 0;          // Spieler weit hinten -> kurz warten
+    if (this.t % 4 > 3.2) v *= 0.2;                               // Stolpern: Chance zum Aufholen
+    this.x = Math.min(this.endX, this.x + v * dt);
+    const over = g.obstacles.find(o => this.x + this.w > o.x && this.x < o.x + o.w);
+    this.y = this.groundY - this.h - (over ? over.h + 6 : 0);     // hüpft über Hindernisse
+  }
+  draw(ctx) { super.draw(ctx); if (this.carry) Assets.draw(ctx, this.carry, this.x + 5, this.y - 30, 30, 30); }
+}

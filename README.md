@@ -11,7 +11,7 @@ introDialogue → flightDialogue (+ flight) → problemDialogue → level (Gamep
 
 ## Architektur
 `sceneManager.js` hält immer EINE Szene. `story.js` baut aus einem Abenteuer die Szenenfolge. Generische Szenen in `js/scenes/` lesen nur Abenteuerdaten.
-Neue Missionstypen: Eintrag in `MISSIONS` (`js/levels.js`).
+Missionen (`js/missions.js`): `collect` (sammeln, optional zurück zum NPC) und `reach` (Ziel/Tor/NPC/fliehenden Boggart erreichen). Neuer Typ = ein Objekt in `MISSIONS` mit validate/assets/setup/update/draw/hud – Engine und Abenteuerformat bleiben gleich. Geplant: escort, deliver, repair, find, activate.
 
 ## Eigene Assets
 Bilder `assets/images/<key>.png` (Keys stehen im Abenteuer: visuals, characters, level.targetItem, level.npc.key; plus heldi, jonah, boggart, room, menu-bg, logo). Fehlt eine Datei → Platzhalter.

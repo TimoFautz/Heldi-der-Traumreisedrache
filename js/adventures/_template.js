@@ -8,7 +8,8 @@
  * Optional pro Zeile: add:[actor('boggart',.45,.5,{vx:.5})] = zusätzliche Figur nur in dieser Zeile
  *                     actors:[actor('jonah',.22,.5)]        = Bühne komplett ersetzen
  * Sprecher außer Heldi/Jonah/Boggart/Erzähler müssen unter `characters` stehen (Porträt-Grafik).
- * Die Lernfrage MUSS aus den Abschnitten 1–5 ableitbar sein (richtige Antwort kommt dort vor).
+ * Die Lernfrage MUSS aus den Abschnitten 1–5 ableitbar sein (richtige Antwort kommt dort vor; Rechenaufgaben: kind: 'calculation').
+ * Die Geschichte bestimmt die Missionsart – wähle sie passend zum Ort und zum Problem.
  */
 import { say } from './helpers.js';
 export const template = {
@@ -23,9 +24,15 @@ export const template = {
   flight: { title: 'Animation: Flug nach …', emoji: '✈️' },        // optional, ggf. media: 'assets/video/flug.mp4'
   flightDialogue: [say('Heldi', '…')],                             // 2 Hinflug (Wissen für die Lernfrage!)
   problemDialogue: [say('Händler', '…')],                          // 3 Problem
-  level: {                                                         // 4 Gameplay
-    missionType: 'collect', targetItem: 'item-key', itemLabel: 'Dinge', amount: 5, icon: '⭐',
-    npc: { key: 'npc-ort', label: 'Händler' }, returnText: 'Gehe zurück zum Händler!', enemies: 4
+  level: {                                                         // 4 Gameplay – Missionsart wählen:
+    // A) Sammeln:  mission: { type: 'collect', item: 'item-key', itemLabel: 'Dinge', amount: 5, returnToNpc: true, icon: '⭐', returnText: '…' }
+    // B) Erreichen: mission: { type: 'reach', target: 'boggart' | 'goal' | 'npc', carry: 'bell', goalKey: 'gate', text: '…', icon: '📍' }
+    //    boggart = fliehender Boggart (optional mit Objekt `carry`), goal = Tor am Levelende, npc = NPC wartet am Levelende
+    // Später (noch nicht implementiert): escort, deliver, repair, find, activate – siehe js/missions.js
+    mission: { type: 'collect', item: 'item-key', itemLabel: 'Dinge', amount: 5, returnToNpc: true, icon: '⭐' },
+    npc: { key: 'npc-ort', label: 'Händler' },                       // Auftraggeber (steht am Levelstart; Ziel bei collect/returnToNpc)
+    enemies: 4,                                                      // optional: Anzahl Patrouillen-Boggarts
+    // layout: { obstacles: [{ x: 600, w: 50, h: 40 }], enemies: [[700, 1000]] }   // optional: Hindernisse/Plattformen/Gegner überschreiben
   },
   resolutionDialogue: [say('Händler', '…'), say('Jonah', '…')],   // 5 Abschlussgespräch
   question: { question: '…?', answers: ['richtig', 'falsch', 'falsch'], correctAnswer: 0, explanation: 'Genau! …' },   // 6

@@ -15,7 +15,9 @@ export const PLAYER_CONFIG = {
   tiltDeadzoneDeg: 8,    // Neigung unter diesem Winkel = stehen bleiben
   tiltFullDeg: 30,       // nur bei analogTilt: Winkel für volles Tempo
   knockback: 80,         // Rückstoß bei Boggart-Treffer (px)
-  boggartSpeed: 100      // Boggart-Patrouille (px/s)
+  boggartSpeed: 100,     // Boggart-Patrouille (px/s)
+  chaseSpeed: 360,       // fliehender Boggart (reach-Mission, px/s) – langsamer als moveSpeed, damit er einholbar bleibt
+  chaseWaitDistance: 650 // liegt der Spieler weiter zurück, wartet der Boggart (px)
 };
 export const WORLD_CONFIG = {
   fixedStep: 1 / 120,    // feste Physik-Schrittweite (s) – gleiche Simulation auf jedem Gerät

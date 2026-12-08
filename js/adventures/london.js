@@ -1,25 +1,48 @@
-/** london.js – Abenteuer "Die verschwundenen Teebeutel von London" (nur Daten). */
+/**
+ * london.js – "Die verschwundene Glocke von Big Ben" (Mission: reach – Verfolgungsjagd). Nur Daten.
+ * Der Boggart flieht mit der Glocke durchs Level; Berühren beendet die Mission.
+ */
 import { say, actor } from './helpers.js';
 export const london = {
-  id: 'london', title: 'Die verschwundenen Teebeutel von London', place: 'London',
+  id: 'london', title: 'Die verschwundene Glocke von Big Ben', place: 'London',
   visuals: {
     room: { key: 'room', color: '#35306b', label: 'Jonahs Kinderzimmer' },
-    destination: { key: 'bg-london', color: '#8b93a8', label: 'London – Big Ben' }, ground: '#555b6e'
+    destination: { key: 'bg-london', color: '#8b93a8', label: 'London – Big Ben an der Themse' }, ground: '#555b6e'
   },
-  characters: { 'Teehändlerin': { key: 'teaseller', color: '#c27ba0', label: 'Teehändlerin' } },
-  introDialogue: [say('Heldi', 'Hallo Jonah. Heute reisen wir nach England.'), say('Jonah', 'Ich war noch nie dort!')],
-  flightDialogue: [say('Heldi', 'Der Big Ben ist ein berühmter Uhrturm in London.'), say('Heldi', 'London ist die Hauptstadt von England.')],
-  problemDialogue: [
-    say('Teehändlerin', 'Oh nein, meine Teebeutel sind weg!'),
-    say('Erzähler', 'Ein Boggart flitzt mit einem Teebeutel davon!', { add: [actor('boggart', .45, .5, { vx: .5 })] }),
-    say('Jonah', 'Den schnappen wir uns!')
+  characters: { 'Aufseher': { key: 'warden', color: '#5c6bc0', label: 'Aufseher' } },
+  introDialogue: [
+    say('Heldi', 'Hallo Jonah. Heute reisen wir nach London.'),
+    say('Jonah', 'Das klingt spannend.')
   ],
-  level: { missionType: 'collect', targetItem: 'teabag', itemLabel: 'Teebeutel', itemColor: '#a0522d', amount: 5, icon: '🫖',
-           npc: { key: 'teaseller', label: 'Teehändlerin', color: '#c27ba0' }, returnText: 'Bring die Teebeutel zur Teehändlerin!', enemies: 4 },
-  resolutionDialogue: [say('Teehändlerin', 'Vielen Dank, jetzt gibt es endlich Tee!'), say('Jonah', 'Gern geschehen.')],
-  question: { question: 'Wie heißt die Hauptstadt von England?', answers: ['London', 'Paris', 'Rom'], correctAnswer: 0,
-              explanation: 'Genau! Heldi hat gesagt: London ist die Hauptstadt von England.' },
-  returnFlight: { dialogue: [say('Heldi', 'Zeit, nach Hause zu fliegen.')] },
-  goodbyeDialogue: [say('Heldi', 'Gute Nacht Jonah.'), say('Jonah', 'Gute Nacht Heldi.'),
-                    say('Erzähler', 'Heldi verschwindet leise im Mondlicht.', { actors: [actor('jonah', .22, .5)] })]
+  flight: { title: 'Animation: Flug nach London', emoji: '✈️' },
+  flightDialogue: [
+    say('Heldi', 'Der berühmte Uhrturm Big Ben steht in London.'),
+    say('Heldi', 'London ist die Hauptstadt von England. Und dort fließt die Themse.')
+  ],
+  problemDialogue: [
+    say('Aufseher', 'Hilfe! Ein Boggart hat die Glocke von Big Ben gestohlen!'),
+    say('Erzähler', 'Der Boggart klemmt sich die Glocke unter den Arm und rennt davon!', { add: [actor('boggart', .45, .5, { vx: .5 })] }),
+    say('Jonah', 'Hinterher! Den fangen wir!'),
+    say('Heldi', 'Lauf bis zum Ende der Straße und berühre den Boggart!')
+  ],
+  level: {
+    mission: { type: 'reach', target: 'boggart', carry: 'bell', icon: '🔔', text: 'Fange den Boggart mit der Glocke!' },
+    npc: { key: 'warden', label: 'Aufseher' },
+    layout: {   // Verfolgungsjagd: Kisten als Hindernisse, wenige Patrouillen-Boggarts
+      obstacles: [{ x: 560, w: 50, h: 40 }, { x: 1150, w: 50, h: 55 }, { x: 1650, w: 60, h: 40 }, { x: 2050, w: 50, h: 50 }],
+      enemies: [[750, 1000], [1250, 1500]]
+    }
+  },
+  resolutionDialogue: [
+    say('Erzähler', 'Der Boggart lässt die Glocke fallen und flitzt kichernd davon.'),
+    say('Aufseher', 'Die Glocke ist wieder da! Vielen Dank, ihr zwei.'),
+    say('Jonah', 'Gern geschehen.')
+  ],
+  question: { question: 'In welcher Stadt steht Big Ben?', answers: ['London', 'Paris', 'Rom'], correctAnswer: 0,
+              explanation: 'Genau! Heldi hat gesagt: Big Ben steht in London.' },
+  returnFlight: { dialogue: [say('Heldi', 'Jetzt fliegen wir wieder nach Hause.')] },
+  goodbyeDialogue: [
+    say('Heldi', 'Gute Nacht Jonah.'), say('Jonah', 'Gute Nacht Heldi.'),
+    say('Erzähler', 'Heldi verschwindet leise im Mondlicht.', { actors: [actor('jonah', .22, .5)] })
+  ]
 };
