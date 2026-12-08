@@ -1,22 +1,23 @@
 /**
- * DialogueScene.js – Zweck: Bilderbuch-Dialog mit Bühne (Hintergrund + Figuren) und Sprechblase.
- * Audio: hat eine Zeile `audio`, wird es abgespielt, sonst nur Text. Hooks für Lippenanimation:
- * Events 'dialog:line' / 'dialog:end' auf document. Tippen = nächste Zeile; nach der letzten endet die Szene.
+ * DialogueScene.js – Zweck: GENERISCHER Bilderbuch-Dialog. Liest alles aus step + ctx.adventure:
+ * step.section ('room'|'destination') wählt den Hintergrund aus adventure.visuals, step.lines die Zeilen.
+ * Standardfiguren: Kinderzimmer = Heldi + Jonah; Zielort = Heldi + Jonah + NPC des Levels.
+ * Pro Zeile optional: `add` (zusätzliche Figuren) oder `actors` (Bühne ersetzen).
  */
 import { Scene } from './Scene.js';
 import { Assets } from '../assets.js';
-const PORTRAIT = { Heldi: 'heldi', Jonah: 'jonah', 'Händler': 'merchant', Boggart: 'boggart' };
+import { DialogueBox, dialogueHtml } from '../dialogueBox.js';
+import { portraitKey } from '../story.js';
 
 export class DialogueScene extends Scene {
-  build(el) {
-    el.innerHTML = `<canvas class="stage"></canvas><div class="dialog"><div class="dialog-box">
-      <canvas class="portrait" width="72" height="72"></canvas><div><strong class="spk"></strong><p class="txt"></p><small>Tippen zum Weiterlesen</small></div></div></div>`;
-  }
+  build(el) { el.innerHTML = `<canvas class="stage"></canvas>${dialogueHtml}`; }
   start() {
-    const { bg, lines } = this.step, q = s => this.el.querySelector(s);
-    const stage = q('.stage'), sx = stage.getContext('2d'), pctx = q('.portrait').getContext('2d');
-    let actors = [], i = 0, audio = null, last = performance.now();
-    const frame = now => {                              // Bühne zeichnen (eigene Schleife, endet in exit())
+    const adv = this.ctx.adventure, bg = adv.visuals[this.step.section], stage = this.el.querySelector('.stage'), sx = stage.getContext('2d');
+    const base = this.step.section === 'room'
+      ? [{ key: 'heldi', x: .78, y: .35 }, { key: 'jonah', x: .22, y: .5 }]
+      : [{ key: 'heldi', x: .28, y: .4 }, { key: 'jonah', x: .12, y: .5 }, { key: adv.level.npc.key, x: .8, y: .45 }];
+    let actors = [], last = performance.now();
+    const frame = now => {                                  // Bühne zeichnen (endet in exit())
       if (this.dead) return;
       const dt = (now - last) / 1000; last = now;
       const d = devicePixelRatio || 1, w = stage.clientWidth, h = stage.clientHeight;
@@ -27,19 +28,11 @@ export class DialogueScene extends Scene {
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
-    this.stopAudio = () => { if (audio) audio.pause(); audio = null; };
-    const next = () => {
-      this.stopAudio();
-      if (i >= lines.length) { document.dispatchEvent(new CustomEvent('dialog:end')); return this.finish(); }
-      const line = lines[i++];
-      if (line.actors) actors = line.actors.map(a => ({ ...a }));
-      q('.spk').textContent = line.speaker; q('.txt').textContent = line.text;
-      pctx.clearRect(0, 0, 72, 72); q('.portrait').style.visibility = PORTRAIT[line.speaker] ? 'visible' : 'hidden';
-      if (PORTRAIT[line.speaker]) Assets.draw(pctx, PORTRAIT[line.speaker], 4, 4, 64, 64);
-      if (line.audio) { audio = new Audio(line.audio); audio.play().catch(() => { audio = null; }); }
-      document.dispatchEvent(new CustomEvent('dialog:line', { detail: { line, audio } }));
-    };
-    q('.dialog').onclick = next; next();
+    this.box = new DialogueBox(this.el, this.step.lines, sp => portraitKey(adv, sp), {
+      onLine: line => { actors = (line.actors || [...base, ...(line.add || [])]).map(a => ({ ...a })); },
+      onEnd: () => this.finish()
+    });
+    this.box.start();
   }
-  async exit() { if (this.stopAudio) this.stopAudio(); await super.exit(); }
+  async exit() { if (this.box) this.box.stopAudio(); await super.exit(); }
 }

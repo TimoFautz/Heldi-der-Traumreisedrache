@@ -1,0 +1,37 @@
+/**
+ * loader.js – Zweck: Abenteuer prüfen (validate) und ihre Grafiken im Asset-System anmelden (prepare).
+ * Prüfung meldet Fehler/Warnungen in der Konsole – so findet man Tippfehler in neuen Abenteuer-Dateien sofort.
+ */
+import { Assets } from '../assets.js';
+import { MISSIONS } from '../levels.js';
+
+/** @returns {boolean} true, wenn das Abenteuer spielbar ist */
+export function validateAdventure(a) {
+  const err = [], warn = [], id = a.id || '(ohne id)';
+  ['introDialogue', 'flightDialogue', 'problemDialogue', 'resolutionDialogue', 'goodbyeDialogue']
+    .forEach(k => { if (!Array.isArray(a[k]) || !a[k].length) err.push(`${k} fehlt oder ist leer`); });
+  if (!a.title) err.push('title fehlt');
+  if (!a.visuals || !a.visuals.room || !a.visuals.destination) err.push('visuals.room und visuals.destination fehlen');
+  const lv = a.level;
+  if (!lv || !MISSIONS[lv.missionType]) err.push(`level.missionType unbekannt (erlaubt: ${Object.keys(MISSIONS).join(', ')})`);
+  else if (!(lv.amount >= 1) || !lv.targetItem || !lv.npc || !lv.npc.key) err.push('level braucht amount, targetItem und npc {key,label}');
+  const q = a.question;
+  if (!q || !q.question || !Array.isArray(q.answers) || q.answers.length < 2 || !(q.correctAnswer in q.answers)) err.push('question: question, answers (>=2) und gültiger correctAnswer-Index nötig');
+  else {   // Die Frage muss aus der Geschichte ableitbar sein: richtige Antwort sollte in einem Dialog vorkommen
+    const all = [...(a.introDialogue || []), ...(a.flightDialogue || []), ...(a.problemDialogue || []), ...(a.resolutionDialogue || [])].map(l => l.text).join(' ').toLowerCase();
+    if (!all.includes(String(q.answers[q.correctAnswer]).toLowerCase())) warn.push('Die richtige Antwort kommt in keinem Dialog vor – Frage ist evtl. nicht aus der Geschichte ableitbar');
+  }
+  warn.forEach(w => console.warn(`[Abenteuer ${id}] ${w}`));
+  err.forEach(e => console.error(`[Abenteuer ${id}] ${e}`));
+  return err.length === 0;
+}
+/** Meldet Figuren, Hintergründe, Item und NPC beim Asset-System an (lädt echte Bilder, sonst Platzhalter). */
+export function prepareAdventure(a) {
+  const v = a.visuals, lv = a.level, jobs = [];
+  jobs.push(Assets.register(v.room.key, { color: v.room.color }), Assets.register(v.destination.key, { color: v.destination.color }));
+  Object.values(a.characters || {}).forEach(c => jobs.push(Assets.register(c.key, { color: c.color, label: c.label, shape: c.shape })));
+  jobs.push(Assets.register(lv.targetItem, { color: lv.itemColor || '#ffd93b', label: lv.itemLabel || lv.targetItem }));
+  jobs.push(Assets.register(lv.npc.key, { color: lv.npc.color || '#c78a4b', label: lv.npc.label }));
+  if (lv.enemyKey) jobs.push(Assets.register(lv.enemyKey, { color: '#c0392b', shape: 'circle', label: 'Boggart' }));
+  return Promise.all(jobs);
+}

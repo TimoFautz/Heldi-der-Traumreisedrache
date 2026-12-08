@@ -1,10 +1,10 @@
 /**
  * MainMenuScene.js – Zweck: Hauptmenü (Hintergrund, Logo, Levelauswahl, Einstellungen). Keine Spielwelt!
- * Ergebnis: das gewählte Level. sensors.enable() läuft direkt im Klick (iOS verlangt eine Nutzergeste).
+ * Liest die Abenteuerliste aus adventures/index.js. Ergebnis: das gewählte Abenteuer. sensors.enable() läuft direkt im Klick (iOS verlangt eine Nutzergeste).
  */
 import { Scene } from './Scene.js';
 import { Assets } from '../assets.js';
-import { LEVELS } from '../levels.js';
+import { ADVENTURES } from '../adventures/index.js';
 import { Storage } from '../storage.js';
 
 export class MainMenuScene extends Scene {
@@ -22,8 +22,8 @@ export class MainMenuScene extends Scene {
     paint(); this.onResize = paint; window.addEventListener('resize', paint);
     if (Assets.images.logo) q('.logo-box').innerHTML = `<img class="logo" src="${Assets.images.logo.src}" alt="Heldi">`;
     q('.stats').textContent = `⭐ ${save.stars} · Punkte ${save.score} · Aufgaben richtig ${save.learning.correct}/${save.learning.total}`;
-    LEVELS.forEach(l => {
-      const b = document.createElement('button'); b.textContent = l.title; b.disabled = l.id > save.unlockedLevel;
+    ADVENTURES.forEach((l, idx) => {
+      const b = document.createElement('button'); b.textContent = l.title; b.disabled = idx + 1 > save.unlockedLevel;
       b.onclick = () => { const p = Input_wants(input, save) ? sensors.enable() : Promise.resolve(); p.then(() => this.finish(l)); };
       q('.levels').appendChild(b);
     });

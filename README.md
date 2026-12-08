@@ -1,12 +1,18 @@
 # Heldi – Der Traumreisedrache
 Statisch: HTML5, CSS3, Vanilla-JS (ES-Module), Canvas. Start: `python3 -m http.server` → http://localhost:8000 (`?debug` = Live-Physikpanel).
 
-## Architektur (Mini-Engine)
-`sceneManager.js` hält immer nur EINE Szene im DOM. `story.js` beschreibt die Szenenfolge als Daten, `main.js` spielt sie nacheinander ab.
-Szenen (`js/scenes/`): MainMenu, Dialogue, Cutscene, Platformer, Question, Reward – jede wird komplett beendet, bevor die nächste entsteht.
+## Neues Abenteuer anlegen (keine Spiellogik ändern)
+1. `js/adventures/_template.js` kopieren (z. B. `rom.js`) und die 8 Abschnitte ausfüllen.
+2. In `js/adventures/index.js` importieren und in `ADVENTURES` eintragen.
+Die Konsole meldet Fehler/Warnungen (fehlende Felder, Lernfrage nicht aus der Geschichte ableitbar).
+
+## Die 8 Abschnitte
+introDialogue → flightDialogue (+ flight) → problemDialogue → level (Gameplay) → resolutionDialogue → question → returnFlight → goodbyeDialogue (danach Belohnung).
+
+## Architektur
+`sceneManager.js` hält immer EINE Szene. `story.js` baut aus einem Abenteuer die Szenenfolge. Generische Szenen in `js/scenes/` lesen nur Abenteuerdaten.
+Neue Missionstypen: Eintrag in `MISSIONS` (`js/levels.js`).
 
 ## Eigene Assets
-- Bilder in `assets/images/`: heldi, jonah, boggart, cheese, merchant (.png), room.png (Kinderzimmer), menu-bg.png, logo.png, bg-1..5.png. Fehlt eine Datei → Platzhalter (`js/assets.js`).
-- Videos: in `js/story.js` bei CUTSCENES `media: 'assets/video/flug-1.mp4'`.
-- Vertonung: `audio: 'assets/audio/x.mp3'` in den Dialogzeilen (`story.js`).
-- Physik: alles in `js/config.js`.
+Bilder `assets/images/<key>.png` (Keys stehen im Abenteuer: visuals, characters, level.targetItem, level.npc.key; plus heldi, jonah, boggart, room, menu-bg, logo). Fehlt eine Datei → Platzhalter.
+Videos: `flight: { media: 'assets/video/x.mp4' }`. Vertonung: `say('Heldi','…',{audio:'assets/audio/x.mp3'})`. Physik: `js/config.js`.
