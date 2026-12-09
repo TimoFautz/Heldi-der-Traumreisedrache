@@ -10,6 +10,7 @@ export class Input {
     this.sensors = sensors; this.keys = new Set(); this.virt = 0; this.jumpQueued = false; this.spellQueued = false; this.useTilt = true;
     ['touchmove', 'gesturestart', 'contextmenu'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
     window.addEventListener('keydown', e => {
+      if (e.target.matches && e.target.matches('input, textarea, select')) return;   // Tippen in Formularfeldern (Editor) nicht abfangen
       this.keys.add(e.code);
       if (e.code === 'Space') { this.jumpQueued = true; e.preventDefault(); }
       if (e.code === 'KeyR' && !e.repeat) this.spellQueued = true;

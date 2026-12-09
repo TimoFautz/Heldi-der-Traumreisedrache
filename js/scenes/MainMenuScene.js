@@ -6,12 +6,16 @@ import { Scene } from './Scene.js';
 import { Assets } from '../assets.js';
 import { ADVENTURES } from '../adventures/index.js';
 import { Storage } from '../storage.js';
+import { EDITOR_CONFIG } from '../config.js';
 
 export class MainMenuScene extends Scene {
   build(el) {
     el.innerHTML = `<canvas class="stage"></canvas><div class="screen clear">
       <div class="logo-box"><h1>🐉 Heldi</h1></div><p>Der Traumreisedrache</p><p class="stats"></p>
       <div class="levels"></div><button class="secondary btn-set">⚙ Einstellungen</button>
+      ${EDITOR_CONFIG.enabled ? '<button class="ed-open" title="Entwickler">🛠️</button>' : ''}
+      <div class="ed-lock hidden"><div><p>Entwickler-Zugang</p><input type="password" class="ed-pw" autocomplete="off"><p class="ed-msg"></p>
+        <div><button class="ed-ok">OK</button> <button class="ed-cancel secondary">Abbrechen</button></div></div></div>
       <div class="settings hidden"><label><input type="checkbox" class="chk-tilt"> Neigungssteuerung (Handy)</label>
         <button class="secondary btn-reset">Fortschritt zurücksetzen</button></div></div>`;
   }
@@ -27,6 +31,14 @@ export class MainMenuScene extends Scene {
       b.onclick = () => { const p = Input_wants(input) ? sensors.enable() : Promise.resolve(); p.then(() => this.finish(l)); };
       q('.levels').appendChild(b);
     });
+    if (EDITOR_CONFIG.enabled) {                                   // Passwortdialog für den Editor (nur Entwickler)
+      const lock = q('.ed-lock'), pw = q('.ed-pw'), tryOpen = () => {
+        if (pw.value === EDITOR_CONFIG.password) this.finish({ editor: true });
+        else { q('.ed-msg').textContent = 'Zugriff verweigert'; pw.value = ''; } };
+      q('.ed-open').onclick = () => { q('.ed-msg').textContent = ''; pw.value = ''; lock.classList.remove('hidden'); pw.focus(); };
+      q('.ed-ok').onclick = tryOpen; q('.ed-cancel').onclick = () => lock.classList.add('hidden');
+      pw.onkeydown = e => { if (e.key === 'Enter') tryOpen(); };
+    }
     q('.btn-set').onclick = () => q('.settings').classList.toggle('hidden');
     q('.chk-tilt').checked = save.settings.tilt;
     q('.chk-tilt').onchange = e => { save.settings.tilt = e.target.checked; Storage.save(save); };

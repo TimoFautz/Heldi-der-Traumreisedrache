@@ -19,7 +19,7 @@ export class Boggart extends Entity {
 export class Collectible extends Entity { constructor(x, y, key, size = 34) { super(x, y, size, size, key); } }
 export class Npc extends Entity { constructor(x, groundY, key) { super(x, groundY - 64, 50, 64, key); } }
 /** Hindernis auf dem Boden (Kiste o. Ä.): Seitenkontakt = Rückstoß, von oben betretbar. */
-export class Obstacle extends Entity { constructor(x, w, h, groundY, key = 'obstacle') { super(x, groundY - h, w, h, key); } }
+export class Obstacle extends Entity { constructor(x, w, h, y, key = 'obstacle') { super(x, y, w, h, key); } }
 /**
  * Fliehender Boggart (reach-Mission): läuft nach rechts bis zum Levelende (endX).
  * Deterministisch (kein Zufall): alle 4 s stolpert er 0,8 s; wartet, wenn der Spieler zu weit zurückliegt;

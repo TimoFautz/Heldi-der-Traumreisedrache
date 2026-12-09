@@ -32,3 +32,5 @@ export const SPELL_CONFIG = {
   shakeThreshold: 15,    // Beschleunigungssprung (m/s²) zwischen zwei Sensor-Events = "kräftiges Schütteln"
   shakeCooldown: 0.8     // Sekunden Pause zwischen zwei erkannten Schüttelbewegungen
 };
+/** Entwickler-Editor: Zugang und Raster. HINWEIS: reine Client-Sperre (steht im Quelltext) – kein echter Schutz. */
+export const EDITOR_CONFIG = { enabled: true, password: 'GHtf', grid: 32, defaultWidth: 2400, defaultHeight: 450, groundMargin: 64 };

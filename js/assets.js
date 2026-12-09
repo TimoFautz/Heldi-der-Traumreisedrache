@@ -7,6 +7,8 @@ const MANIFEST = {
   heldi:   { color: '#4cd964', shape: 'circle', label: 'Heldi' },
   jonah:   { color: '#5ac8fa', shape: 'circle', label: 'Jonah' },
   boggart: { color: '#c0392b', shape: 'circle', label: 'Boggart' },
+  checkpoint:{ color: '#26a69a', shape: 'rect', label: 'Kontrollpunkt' },
+  deco:    { color: '#81c784', shape: 'rect', label: 'Deko' },
   obstacle:{ color: '#8d6e63', shape: 'rect', label: 'Hindernis' },
   goal:    { color: '#fdd835', shape: 'rect', label: 'Ziel' },
   room:    { color: '#35306b', shape: 'rect', label: '' },

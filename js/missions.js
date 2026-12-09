@@ -13,16 +13,23 @@
 import { Collectible, Entity, Chaser } from './boggart.js';
 
 export const PLANNED = ['escort', 'deliver', 'repair', 'find', 'activate'];
-const pct = g => Math.min(100, Math.round(100 * g.player.x / (g.world - 140)));
+const pct = g => Math.min(100, Math.round(100 * g.player.x / g.endX));
 
 export const MISSIONS = {
   /** collect: { type:'collect', item:'cheese', itemLabel:'Käse', amount:5, returnToNpc:true, icon:'🧀', returnText? } */
   collect: {
+    label: 'Sammeln (collect)',
+    fields: [{ key: 'item', label: 'Objekttyp (Asset-Key)', type: 'text', def: 'cheese' }, { key: 'itemLabel', label: 'Anzeigename', type: 'text', def: 'Käse' },
+             { key: 'amount', label: 'Anzahl', type: 'number', def: 5 }, { key: 'returnToNpc', label: 'Zurück zum NPC', type: 'checkbox', def: true },
+             { key: 'icon', label: 'Icon', type: 'text', def: '🧀' }, { key: 'returnText', label: 'Rückkehr-Text', type: 'text', def: 'Gehe zurück zum Händler!' }],
+    requires: m => m.returnToNpc === false ? [] : ['npc'],                       // Editor: nötige Objekttypen
+    editorCheck: (model, m) => { const n = model.objects.filter(o => o.type === 'item' && o.itemType === m.item).length;
+      return n < m.amount ? [`Nur ${n} von ${m.amount} ${m.itemLabel || m.item} platziert.`] : []; },
     validate: m => (m.item && m.amount >= 1) ? null : 'collect braucht item und amount >= 1',
     assets: m => [{ key: m.item, def: { color: m.itemColor || '#ffd93b', label: m.itemLabel || m.item } }],
     setup(g, m) {
-      const spots = g.layout.itemSpots, amount = Math.min(m.amount, spots.length);
-      g.items = spots.slice(0, amount).map(([x, a]) => new Collectible(x, g.groundY - a - 34, m.item));
+      const list = g.S.items.filter(i => i.type === m.item), amount = Math.min(m.amount, list.length);
+      g.items = list.slice(0, amount).map(i => new Collectible(i.x, i.y, m.item));
       g.collected = 0; g.total = amount;
     },
     update(g, dt, m) {
@@ -44,15 +51,21 @@ export const MISSIONS = {
   },
   /** reach: { type:'reach', target:'boggart'|'goal'|'npc', targetKey?, carry?, speed?, goalKey?, text?, icon? } – Berührung des Ziels beendet die Mission */
   reach: {
+    label: 'Erreichen (reach)',
+    fields: [{ key: 'target', label: 'Ziel', type: 'select', options: ['boggart', 'goal', 'npc'], def: 'goal' }, { key: 'carry', label: 'Boggart trägt (Asset-Key)', type: 'text', def: '' },
+             { key: 'speed', label: 'Boggart-Tempo (px/s)', type: 'number', def: 360 }, { key: 'text', label: 'Auftragstext', type: 'text', def: 'Erreiche das Ziel!' },
+             { key: 'icon', label: 'Icon', type: 'text', def: '📍' }],
+    requires: m => m.target === 'boggart' ? ['chaser', 'goal'] : m.target === 'npc' ? ['npc'] : ['goal'],
+    editorCheck: () => [],
     validate: m => ['boggart', 'goal', 'npc', 'place'].includes(m.target) ? null : "reach braucht target: 'boggart', 'goal', 'npc' oder 'place'",
     assets: m => [m.carry && { key: m.carry, def: { color: '#ffd54f', label: m.carry } },
                   m.target === 'boggart' && { key: m.targetKey || 'boggart', def: { color: '#c0392b', shape: 'circle', label: 'Boggart' } },
                   (m.target === 'goal' || m.target === 'place') && { key: m.goalKey || 'goal', def: { color: '#fdd835', label: m.goalLabel || 'Ziel' } }].filter(Boolean),
     setup(g, m) {
-      const endX = g.world - 140;
-      if (m.target === 'boggart') g.target = new Chaser(650, g.groundY, m.targetKey || 'boggart', endX, m.carry, m.speed);
-      else if (m.target === 'npc') { g.npc.x = endX; g.target = g.npc; }                       // NPC wartet am Levelende
-      else g.target = new Entity(endX, g.groundY - 90, 50, 90, m.goalKey || 'goal');          // Tor / Ort
+      const S = g.S, endX = g.endX = S.goal ? S.goal.x : g.world - 140;
+      if (m.target === 'boggart') g.target = new Chaser(S.chaser ? S.chaser.x : 650, g.groundY, m.targetKey || 'boggart', endX, m.carry || null, m.speed);
+      else if (m.target === 'npc') { if (S.legacy) g.npc.x = endX; g.target = g.npc; }        // NPC (alt: am Levelende)
+      else g.target = new Entity(S.goal ? S.goal.x : endX, S.goal ? S.goal.y : g.groundY - 90, 50, 90, m.goalKey || 'goal');   // Tor / Ort
     },
     update(g, dt) {
       if (g.target.update) g.target.update(dt, g);

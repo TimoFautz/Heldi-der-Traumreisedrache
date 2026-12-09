@@ -1,0 +1,24 @@
+/* editor.css – Entwickler-Editor. Hier darf innerhalb der Panels gescrollt werden (nur Dev-Werkzeug). */
+.ed{position:absolute;inset:0;display:grid;grid-template-columns:9.5rem 1fr 17rem;grid-template-rows:auto 1fr;grid-template-areas:"top top top" "tools map side";
+  background:#1f1b3d;font-size:.8rem;padding:var(--sat) var(--sar) var(--sab) var(--sal);user-select:auto}
+.ed button,.ed select,.ed input,.ed textarea{font:inherit;font-size:.8rem;min-height:0;padding:.3em .6em;border-radius:.5em}
+.ed button{box-shadow:none}
+.ed-top{grid-area:top;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;padding:.4rem;background:#2d2760}
+.ed-tools{grid-area:tools;display:flex;flex-direction:column;gap:.25rem;padding:.4rem;overflow:auto}
+.ed-tools .tool{text-align:left;background:#3d3580;color:#fff}.ed-tools .tool.on{background:var(--accent);color:#222}
+.ed-map{grid-area:map;display:flex;flex-direction:column;min-width:0;min-height:0}
+.ed-scroll{flex:1;overflow:auto;background:#111;touch-action:auto}
+.ed-scroll canvas{display:block;cursor:crosshair}
+.ed-side{grid-area:side;overflow:auto;padding:.4rem;display:flex;flex-direction:column;gap:.5rem}
+.ed-side h3{margin:.2rem 0;font-size:.9rem}
+.ed-f{display:flex;justify-content:space-between;align-items:center;gap:.4rem;margin:.15rem 0}.ed-f input,.ed-f select{width:8.5rem}
+.ed-warn .w{color:#ffcc80;margin:.2rem 0}.ed-warn .ok{color:#a5d6a7}
+.ed-export{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center}
+.ed-export>div{background:#2d2760;padding:1rem;border-radius:1rem;width:min(60rem,94vw);display:flex;flex-direction:column;gap:.5rem}
+.ed-export textarea{width:100%;height:55vh;font-family:monospace;font-size:.75rem;background:#111;color:#9f9;white-space:pre}
+@media (max-width:800px){.ed{grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto;grid-template-areas:"top" "tools" "map" "side"}
+  .ed-tools{flex-direction:row;flex-wrap:wrap}.ed-side{max-height:35%}}
+.ed-lock{position:absolute;inset:0;z-index:10;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:1rem}
+.ed-lock>div{background:#2d2760;padding:1rem;border-radius:1rem;display:flex;flex-direction:column;gap:.6rem;align-items:center}
+.ed-lock input{font-size:1rem;padding:.4em;text-align:center;border-radius:.5em;user-select:auto}
+.ed-open{position:absolute;top:calc(var(--sat) + .4rem);right:calc(var(--sar) + .4rem);min-height:0;padding:.15em .4em;font-size:.9rem;opacity:.35;background:transparent;box-shadow:none;color:#fff}

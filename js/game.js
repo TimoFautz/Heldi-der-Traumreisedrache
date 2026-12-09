@@ -7,9 +7,9 @@
  * Stomp: Sprung von oben besiegt Patrouillen-Boggarts; Seitenkontakt/Hindernis = Rückstoß + 1 s Unverwundbarkeit.
  */
 import { Player } from './player.js';
-import { Boggart, Npc, Obstacle, Collectible } from './boggart.js';
+import { Boggart, Npc, Obstacle, Collectible, Entity } from './boggart.js';
 import { Assets } from './assets.js';
-import { DEFAULT_LAYOUT } from './levels.js';
+import { normalizeLevel } from './levels.js';
 import { MISSIONS } from './missions.js';
 import { SPELLS } from './spells.js';
 import { EFFECTS } from './effects.js';
@@ -30,18 +30,25 @@ export class Game {
   }
   /** @param {object} adv Abenteuer (nutzt adv.level, adv.visuals) */
   start(adv) {
-    const lv = adv.level, L = this.layout = { ...DEFAULT_LAYOUT, ...(lv.layout || {}) };
-    this.adv = adv; this.visuals = adv.visuals; this.world = L.width; this.m = lv.mission; this.mission = MISSIONS[lv.mission.type];
-    this.platforms = L.platforms.map(p => ({ x: p.x, y: this.groundY - p.above, w: p.w }));
-    this.obstacles = L.obstacles.map(o => new Obstacle(o.x, o.w, o.h, this.groundY));
+    const lv = adv.level, S = this.S = normalizeLevel(adv);          // beide Level-Formate -> eine Struktur
+    this.adv = adv; this.visuals = adv.visuals; this.world = S.width; this.H = S.height; this.groundY = S.groundY;
+    this.m = lv.mission; this.mission = MISSIONS[lv.mission.type];
+    this.platforms = S.platforms;
+    this.obstacles = S.obstacles.map(o => new Obstacle(o.x, o.w, o.h, o.y));
     this.solids = [...this.platforms, ...this.obstacles.map(o => ({ x: o.x, y: o.y, w: o.w }))];   // landbar (Hindernisse auch von oben)
-    this.boggarts = L.enemies.slice(0, lv.enemies ?? L.enemies.length).map(([a, b]) => new Boggart(a, b, this.groundY, lv.enemyKey));
-    this.npc = new Npc(40, this.groundY, lv.npc.key); this.player = new Player(this.groundY);
+    this.boggarts = S.enemies.map(e => { const b = new Boggart(e.min, e.max, this.groundY, lv.enemyKey); b.y = e.y; return b; });
+    this.npc = new Npc(S.npc ? S.npc.x : -9999, this.groundY, S.npc ? S.npc.key : 'merchant'); if (S.npc && S.npc.y != null) this.npc.y = S.npc.y;
+    this.decorations = S.decorations.map(d => new Entity(d.x, d.y, d.w || 64, d.h || 64, d.key || 'deco'));
+    this.checkpoints = S.checkpoints.map(c => new Entity(c.x, c.y, 32, 64, 'checkpoint'));
+    this.player = new Player(this.groundY);
+    if (S.start) { this.player.x = S.start.x; this.player.y = S.start.y; }
+    this.respawn = { x: this.player.x, y: this.player.y };
     this.score = 0; this.hitT = 0; this.cd = 1; this.acc = 0; this.finished = false;
     // Zauber & Traumsand: nur wenn das Abenteuer einen Zauber definiert, sonst gibt es beides nicht
-    this.spell = adv.spell ? SPELLS[adv.spell] : null; this.sand = 0; this.active = []; this.castT = 0;
+    const spellId = lv.spell !== undefined ? lv.spell : adv.spell;    // Editor-Level darf den Zauber selbst festlegen
+    this.spell = spellId ? SPELLS[spellId] : null; this.sand = 0; this.active = []; this.castT = 0;
     this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1 };
-    this.sandItems = this.spell ? L.sandSpots.map(([x, a]) => new Collectible(x, this.groundY - a - 24, 'dreamsand', 24)) : [];
+    this.sandItems = this.spell ? S.sand.map(s => new Collectible(s.x, s.y, 'dreamsand', 24)) : [];
     this.mission.setup(this, this.m);
     this.running = true; this.paused = false; this.input.consumeJump(); this.cb.onHud(this); this.last = performance.now();
     const id = ++this.loopId; requestAnimationFrame(t => this.loop(t, id));
@@ -106,16 +113,22 @@ export class Game {
     }
     this.boggarts = this.boggarts.filter(b => !b.dead);
     for (const o of this.obstacles) if (o.hits(p) && p.y + p.h > o.y + 8) this.hurt(o.x + o.w / 2);   // Seitenkontakt
+    for (const c of this.checkpoints) if (!c.on && c.hits(p)) { c.on = true; this.respawn = { x: c.x, y: c.y }; }   // Kontrollpunkt aktivieren
+    if (p.y > this.H + 200) { p.x = this.respawn.x; p.y = this.respawn.y; p.vy = 0; }                               // aus der Welt gefallen
     this.mission.update(this, dt, this.m);
   }
   draw() {
     const { ctx, player: p, visuals: v } = this, s = this.scale * this.dpr;
     ctx.setTransform(s, 0, 0, s, 0, 0);
     Assets.drawBg(ctx, v.destination.key, this.viewW, this.viewH, v.destination.color, v.destination.label);
-    const cam = Math.max(0, Math.min(this.world - this.viewW, p.x - this.viewW * 0.35));
-    ctx.save(); ctx.translate(-cam, this.viewH - W.logicalHeight);
-    ctx.fillStyle = v.ground || '#4a8f3c'; ctx.fillRect(cam - 10, this.groundY, this.viewW + 20, W.logicalHeight - this.groundY);
-    ctx.fillStyle = '#8a5a2b'; this.platforms.forEach(pl => ctx.fillRect(pl.x, pl.y, pl.w, 14));
+    // Kamera: horizontal folgt Heldi; vertikal folgt sie nur, wenn die Welt höher als der Bildschirm ist (sonst unten ausgerichtet)
+    const cam = Math.max(0, Math.min(this.world - this.viewW, p.x - this.viewW * 0.35)), H = this.H;
+    const camY = H <= this.viewH ? -(this.viewH - H) : Math.max(0, Math.min(H - this.viewH, p.y + p.h / 2 - this.viewH * 0.6));
+    ctx.save(); ctx.translate(-cam, -camY);
+    ctx.fillStyle = v.ground || '#4a8f3c'; ctx.fillRect(cam - 10, this.groundY, this.viewW + 20, H - this.groundY + 200);
+    this.decorations.forEach(d => d.draw(ctx));
+    ctx.fillStyle = '#8a5a2b'; this.platforms.forEach(pl => ctx.fillRect(pl.x, pl.y, pl.w, pl.h));
+    this.checkpoints.forEach(c => { ctx.globalAlpha = c.on ? 1 : 0.5; c.draw(ctx); ctx.globalAlpha = 1; });
     this.obstacles.forEach(o => o.draw(ctx)); this.npc.draw(ctx); this.mission.draw(ctx, this, this.m);
     this.boggarts.forEach(b => b.draw(ctx)); this.sandItems.forEach(s => s.draw(ctx));
     if (this.hitT > 0) ctx.globalAlpha = 0.4;

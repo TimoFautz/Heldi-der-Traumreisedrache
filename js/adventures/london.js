@@ -3,6 +3,7 @@
  * Der Boggart flieht mit der Glocke durchs Level; Berühren beendet die Mission.
  */
 import { say, actor } from './helpers.js';
+import { londonLevel } from '../levels/london.js';
 export const london = {
   id: 'london', title: 'Die verschwundene Glocke von Big Ben', place: 'London',
   visuals: {
@@ -27,14 +28,7 @@ export const london = {
     say('Heldi', 'Sammle Traumsand ✨. Mit genug davon wirke ich den Blitzdrachen-Zauber: Taste R oder Gerät schütteln!'),
     say('Heldi', 'Dann bist du blitzschnell und holst den Boggart ein.')
   ],
-  level: {
-    mission: { type: 'reach', target: 'boggart', carry: 'bell', icon: '🔔', speed: 400, text: 'Fange den Boggart mit der Glocke!' },
-    npc: { key: 'warden', label: 'Aufseher' },
-    layout: {   // Verfolgungsjagd: Kisten als Hindernisse, wenige Patrouillen-Boggarts
-      obstacles: [{ x: 560, w: 50, h: 40 }, { x: 1150, w: 50, h: 55 }, { x: 1650, w: 60, h: 40 }, { x: 2050, w: 50, h: 50 }],
-      enemies: [[750, 1000], [1250, 1500]]
-    }
-  },
+  level: londonLevel,   // vom Editor exportiert: js/levels/london.js (Plattformen, Boggart-Start, Traumsand, Ziel …)
   resolutionDialogue: [
     say('Erzähler', 'Der Boggart lässt die Glocke fallen und flitzt kichernd davon.'),
     say('Aufseher', 'Die Glocke ist wieder da! Vielen Dank, ihr zwei.'),

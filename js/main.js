@@ -17,6 +17,9 @@ import { CutsceneScene } from './scenes/CutsceneScene.js';
 import { PlatformerScene } from './scenes/PlatformerScene.js';
 import { QuestionScene } from './scenes/QuestionScene.js';
 import { RewardScene } from './scenes/RewardScene.js';
+import { EditorScene } from './scenes/EditorScene.js';
+import { toLevelDef, testAdventure } from './editor/levelModel.js';
+import { adaptAdventure } from './adventures/loader.js';
 
 const SCENES = { dialogue: DialogueScene, cutscene: CutsceneScene, platformer: PlatformerScene, question: QuestionScene, reward: RewardScene };
 const save = Storage.load(), sensors = new Sensors(), input = new Input(sensors);
@@ -39,12 +42,24 @@ async function playAdventure(adventure) {
     if (result && result.quit) return;               // Abbruch über Pause-Menü
   }
 }
+/** Entwickler-Editor: Bauen -> "Level testen" (spielt das Level direkt) -> zurück in den Editor. */
+async function runEditor() {
+  const base = { save, input, sensors }; let model = null;
+  for (;;) {
+    const r = await manager.show(new EditorScene(base, { model })); model = r.model;
+    if (r.action !== 'test') return;
+    const adv = adaptAdventure(testAdventure(toLevelDef(model)));
+    await prepareAdventure(adv);
+    await manager.show(new PlatformerScene({ ...base, adventure: adv, data: { score: 0 } }));
+  }
+}
 async function main() {
   await Assets.preload();
   initDebug();
   for (;;) {
-    const adventure = await manager.show(new MainMenuScene({ save, input, sensors }));
-    if (adventure) await playAdventure(adventure);
+    const choice = await manager.show(new MainMenuScene({ save, input, sensors }));
+    if (choice && choice.editor) await runEditor();
+    else if (choice) await playAdventure(choice);
   }
 }
 main();
