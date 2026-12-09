@@ -4,6 +4,7 @@
  */
 import { Assets } from '../assets.js';
 import { MISSIONS, PLANNED } from '../missions.js';
+import { SPELLS } from '../spells.js';
 
 /** @returns {boolean} true, wenn das Abenteuer spielbar ist */
 export function validateAdventure(a) {
@@ -18,6 +19,8 @@ export function validateAdventure(a) {
   else if (!MISSIONS[m.type]) err.push(`Missionstyp "${m.type}" unbekannt (erlaubt: ${Object.keys(MISSIONS).join(', ')})`);
   else { const e = MISSIONS[m.type].validate(m); if (e) err.push(e); }
   if (lv && (!lv.npc || !lv.npc.key)) err.push('level.npc {key,label} fehlt');
+  if (a.spell != null && !SPELLS[a.spell]) err.push(`spell "${a.spell}" ist nicht im Zauberregister (spells.js): ${Object.keys(SPELLS).join(', ')}`);
+  if (a.spell === undefined) warn.push('spell fehlt – bitte `spell: null` oder eine Zauber-ID angeben');
   const q = a.question;
   if (!q || !q.question || !Array.isArray(q.answers) || q.answers.length < 2 || !(q.correctAnswer in q.answers)) err.push('question: question, answers (>=2) und gültiger correctAnswer-Index nötig');
   else if (q.kind !== 'calculation') {   // Die Frage muss aus der Geschichte ableitbar sein: richtige Antwort sollte in einem Dialog vorkommen
@@ -35,6 +38,7 @@ export function prepareAdventure(a) {
   Object.values(a.characters || {}).forEach(c => jobs.push(Assets.register(c.key, { color: c.color, label: c.label, shape: c.shape })));
   jobs.push(Assets.register(lv.npc.key, { color: lv.npc.color || '#c78a4b', label: lv.npc.label }));
   if (lv.enemyKey) jobs.push(Assets.register(lv.enemyKey, { color: '#c0392b', shape: 'circle', label: 'Boggart' }));
+  if (a.spell) jobs.push(Assets.register('dreamsand', { color: '#b388ff', shape: 'circle', label: '✨' }));   // Traumsand nur mit Zauber
   MISSIONS[lv.mission.type].assets(lv.mission).forEach(x => jobs.push(Assets.register(x.key, x.def)));
   return Promise.all(jobs);
 }

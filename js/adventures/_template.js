@@ -19,6 +19,7 @@ export const template = {
     destination: { key: 'bg-ort', color: '#88aaff', label: 'Beschreibung des Ortes' },   // Bild: assets/images/bg-ort.png
     ground: '#4a8f3c'
   },
+  spell: null,   // oder eine Zauber-ID aus js/spells.js, z. B. 'lightning' (dann gibt es Traumsand + Zauberanzeige)
   characters: { 'Händler': { key: 'npc-ort', color: '#c78a4b', label: 'Händler' } },
   introDialogue: [say('Heldi', '…'), say('Jonah', '…')],          // 1 Begrüßung
   flight: { title: 'Animation: Flug nach …', emoji: '✈️' },        // optional, ggf. media: 'assets/video/flug.mp4'

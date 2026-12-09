@@ -9,6 +9,7 @@ export const paris = {
     room: { key: 'room', color: '#35306b', label: 'Jonahs Kinderzimmer' },
     destination: { key: 'bg-paris', color: '#6aa9ff', label: 'Paris – Eiffelturm' }, ground: '#4a8f3c'
   },
+  spell: null,   // kein Drachenzauber -> kein Traumsand, keine Zauberanzeige, kein R/Schütteln
   characters: { 'Käsehändler': { key: 'merchant', color: '#c78a4b', label: 'Händler' } },
   // 1 Begrüßung
   introDialogue: [

@@ -13,9 +13,10 @@ export class Entity {
 /** Gegner (Boggart), läuft zwischen minX und maxX hin und her. */
 export class Boggart extends Entity {
   constructor(minX, maxX, groundY, key = 'boggart') { super(minX, groundY - 40, 40, 40, key); this.min = minX; this.max = maxX; this.vx = C.boggartSpeed; }
-  update(dt) { this.x += this.vx * dt; if (this.x < this.min) this.vx = C.boggartSpeed; else if (this.x > this.max) this.vx = -C.boggartSpeed; }
+  /** @param {number} s Tempo-Multiplikator (Zauber, Standard 1) */
+  update(dt, s = 1) { this.x += this.vx * dt * s; if (this.x < this.min) this.vx = C.boggartSpeed; else if (this.x > this.max) this.vx = -C.boggartSpeed; }
 }
-export class Collectible extends Entity { constructor(x, y, key) { super(x, y, 34, 34, key); } }
+export class Collectible extends Entity { constructor(x, y, key, size = 34) { super(x, y, size, size, key); } }
 export class Npc extends Entity { constructor(x, groundY, key) { super(x, groundY - 64, 50, 64, key); } }
 /** Hindernis auf dem Boden (Kiste o. Ä.): Seitenkontakt = Rückstoß, von oben betretbar. */
 export class Obstacle extends Entity { constructor(x, w, h, groundY, key = 'obstacle') { super(x, groundY - h, w, h, key); } }
@@ -25,10 +26,10 @@ export class Obstacle extends Entity { constructor(x, w, h, groundY, key = 'obst
  * hüpft über Hindernisse. Trägt optional ein Objekt (z. B. die Glocke) über dem Kopf.
  */
 export class Chaser extends Entity {
-  constructor(x, groundY, key, endX, carry) { super(x, groundY - 40, 40, 40, key); this.groundY = groundY; this.endX = endX; this.carry = carry; this.t = 0; }
+  constructor(x, groundY, key, endX, carry, speed) { super(x, groundY - 40, 40, 40, key); this.groundY = groundY; this.endX = endX; this.carry = carry; this.speed = speed || C.chaseSpeed; this.t = 0; }
   update(dt, g) {
     this.t += dt;
-    let v = C.chaseSpeed;
+    let v = this.speed * g.mods.enemy;
     if (this.x - g.player.x > C.chaseWaitDistance) v = 0;          // Spieler weit hinten -> kurz warten
     if (this.t % 4 > 3.2) v *= 0.2;                               // Stolpern: Chance zum Aufholen
     this.x = Math.min(this.endX, this.x + v * dt);

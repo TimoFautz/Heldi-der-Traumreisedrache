@@ -3,14 +3,17 @@
  * das Missionsziel liefert missions.js (Engine kennt keine konkrete Mission).
  * Physik: FESTER Zeitschritt (Accumulator) -> gleiche Simulation auf jedem Gerät.
  * Darstellung: logische Weltkoordinaten (Boden y=390); resize() skaliert, Kamera folgt Heldi.
+ * Zauber: adventure.spell (ID oder null) -> Definition aus spells.js; Effekte laufen über effects.js (datengetrieben).
  * Stomp: Sprung von oben besiegt Patrouillen-Boggarts; Seitenkontakt/Hindernis = Rückstoß + 1 s Unverwundbarkeit.
  */
 import { Player } from './player.js';
-import { Boggart, Npc, Obstacle } from './boggart.js';
+import { Boggart, Npc, Obstacle, Collectible } from './boggart.js';
 import { Assets } from './assets.js';
 import { DEFAULT_LAYOUT } from './levels.js';
 import { MISSIONS } from './missions.js';
-import { WORLD_CONFIG as W, PLAYER_CONFIG as C } from './config.js';
+import { SPELLS } from './spells.js';
+import { EFFECTS } from './effects.js';
+import { WORLD_CONFIG as W, PLAYER_CONFIG as C, SPELL_CONFIG as S } from './config.js';
 
 export class Game {
   /** @param {HTMLCanvasElement} canvas @param {Input} input @param {{onHud:Function,onComplete:Function,onHint:Function}} cb */
@@ -35,6 +38,10 @@ export class Game {
     this.boggarts = L.enemies.slice(0, lv.enemies ?? L.enemies.length).map(([a, b]) => new Boggart(a, b, this.groundY, lv.enemyKey));
     this.npc = new Npc(40, this.groundY, lv.npc.key); this.player = new Player(this.groundY);
     this.score = 0; this.hitT = 0; this.cd = 1; this.acc = 0; this.finished = false;
+    // Zauber & Traumsand: nur wenn das Abenteuer einen Zauber definiert, sonst gibt es beides nicht
+    this.spell = adv.spell ? SPELLS[adv.spell] : null; this.sand = 0; this.active = []; this.castT = 0;
+    this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1 };
+    this.sandItems = this.spell ? L.sandSpots.map(([x, a]) => new Collectible(x, this.groundY - a - 24, 'dreamsand', 24)) : [];
     this.mission.setup(this, this.m);
     this.running = true; this.paused = false; this.input.consumeJump(); this.cb.onHud(this); this.last = performance.now();
     const id = ++this.loopId; requestAnimationFrame(t => this.loop(t, id));
@@ -45,6 +52,25 @@ export class Game {
   complete() { if (this.finished) return; this.finished = true; this.paused = true; this.cb.onComplete(this); }
   /** Von der Mission aufgerufen: kurzer Hinweis, Spiel läuft weiter. */
   hint(text) { this.cb.onHint(text); }
+  /** Zustand für die Zauberanzeige (null = kein Zauber im Abenteuer -> HUD zeigt nichts). */
+  spellState() {
+    if (!this.spell) return null;
+    return { spell: this.spell, sand: this.sand, active: this.active.length > 0, remaining: Math.max(0, this.castT), ready: this.sand >= this.spell.cost && !this.active.length };
+  }
+  /** Zauber wirken: Kosten abziehen, Effekte (aus der Zauberdefinition) starten. */
+  cast() {
+    this.sand -= this.spell.cost; this.castT = this.spell.duration;
+    this.active = this.spell.effects.map(e => ({ h: EFFECTS[e.type], p: e }));
+    this.active.forEach(a => a.h.start && a.h.start(this, a.p));
+  }
+  /** Pro Schritt: Multiplikatoren aus aktiven Effekten berechnen, Laufzeit herunterzählen, Effekte beenden. */
+  applyEffects(dt) {
+    this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1 };
+    if (!this.active.length) return;
+    this.castT -= dt;
+    this.active.forEach(a => { a.h.modify && a.h.modify(this.mods, a.p); a.h.update && a.h.update(this, dt, a.p); });
+    if (this.castT <= 0) { this.active.forEach(a => a.h.end && a.h.end(this, a.p)); this.active = []; this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1 }; }
+  }
   hurt(fromX) {
     if (this.hitT > 0) return;
     const p = this.player; this.hitT = 1; p.x = Math.max(0, p.x + (p.x < fromX ? -C.knockback : C.knockback)); this.score = Math.max(0, this.score - 5);
@@ -63,11 +89,18 @@ export class Game {
   }
   update(dt) {
     const p = this.player;
-    if (this.input.consumeJump()) p.jump();
-    p.update(dt, this.input.direction, this.solids, this.world);
+    this.applyEffects(dt);
+    const wantsSpell = this.input.consumeSpell();                       // ohne Zauber im Abenteuer wirkungslos
+    if (this.spell) {
+      for (const s of this.sandItems) if (!s.got && s.hits(p)) { s.got = true; this.sand += S.sandValue; }
+      this.sandItems = this.sandItems.filter(s => !s.got);
+      if (wantsSpell && this.sand >= this.spell.cost && !this.active.length) this.cast();
+    }
+    if (this.input.consumeJump()) p.jump(this.mods);
+    p.update(dt, this.input.direction, this.solids, this.world, this.mods);
     this.hitT = Math.max(0, this.hitT - dt); this.cd = Math.max(0, this.cd - dt);
     for (const b of this.boggarts) {
-      b.update(dt);
+      b.update(dt, this.mods.enemy);
       if (b.dead || !b.hits(p)) continue;
       if (p.vy > 0 && p.y + p.h - p.vy * dt <= b.y + 12) { b.dead = true; p.vy = -420; this.score += 20; } else this.hurt(b.x);
     }
@@ -84,8 +117,11 @@ export class Game {
     ctx.fillStyle = v.ground || '#4a8f3c'; ctx.fillRect(cam - 10, this.groundY, this.viewW + 20, W.logicalHeight - this.groundY);
     ctx.fillStyle = '#8a5a2b'; this.platforms.forEach(pl => ctx.fillRect(pl.x, pl.y, pl.w, 14));
     this.obstacles.forEach(o => o.draw(ctx)); this.npc.draw(ctx); this.mission.draw(ctx, this, this.m);
-    this.boggarts.forEach(b => b.draw(ctx));
+    this.boggarts.forEach(b => b.draw(ctx)); this.sandItems.forEach(s => s.draw(ctx));
     if (this.hitT > 0) ctx.globalAlpha = 0.4;
-    p.draw(ctx); ctx.restore(); ctx.globalAlpha = 1;
+    if (this.active.length) { ctx.shadowColor = this.spell.color; ctx.shadowBlur = 30; }       // Zauber-Aura (Farbe aus der Definition)
+    p.draw(ctx); ctx.shadowBlur = 0;
+    if (this.active.length) { ctx.font = '22px serif'; ctx.textAlign = 'center'; ctx.fillText(this.spell.icon, p.x + p.w / 2, p.y - 6); ctx.textAlign = 'left'; }
+    ctx.restore(); ctx.globalAlpha = 1;
   }
 }

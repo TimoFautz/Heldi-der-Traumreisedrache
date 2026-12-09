@@ -24,7 +24,7 @@ export class MainMenuScene extends Scene {
     q('.stats').textContent = `⭐ ${save.stars} · Punkte ${save.score} · Aufgaben richtig ${save.learning.correct}/${save.learning.total}`;
     ADVENTURES.forEach((l, idx) => {
       const b = document.createElement('button'); b.textContent = l.title; b.disabled = idx + 1 > save.unlockedLevel;
-      b.onclick = () => { const p = Input_wants(input, save) ? sensors.enable() : Promise.resolve(); p.then(() => this.finish(l)); };
+      b.onclick = () => { const p = Input_wants(input) ? sensors.enable() : Promise.resolve(); p.then(() => this.finish(l)); };
       q('.levels').appendChild(b);
     });
     q('.btn-set').onclick = () => q('.settings').classList.toggle('hidden');
@@ -38,4 +38,4 @@ export class MainMenuScene extends Scene {
   }
   async exit() { window.removeEventListener('resize', this.onResize); await super.exit(); }
 }
-const Input_wants = (input, save) => input.constructor.isTouch && save.settings.tilt;
+const Input_wants = input => input.constructor.isTouch;     // Neigung UND Schütteln brauchen die Sensor-Erlaubnis

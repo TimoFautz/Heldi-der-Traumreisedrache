@@ -13,3 +13,9 @@
 #debug{position:absolute;top:calc(var(--sat) + 2.6rem);left:calc(var(--sal) + .5rem);z-index:30;display:flex;flex-direction:column;gap:2px;
   background:rgba(0,0,0,.6);padding:.4rem;border-radius:8px;font-size:.7rem;user-select:auto}
 #debug input{width:5rem;font-size:.8rem;user-select:auto}
+/* Zauberanzeige oben rechts (Traumsand + aktiver Zauber des Abenteuers) */
+.spellhud{position:absolute;top:calc(var(--sat) + 3.2rem);right:calc(var(--sar) + .6rem);text-align:right;line-height:1.3;
+  font-size:clamp(.85rem,3vmin,1.3rem);text-shadow:0 2px 3px #000;pointer-events:none}
+.spellhud .sand{font-weight:bold}
+.spellhud small{display:block;font-size:.75em;opacity:.9}
+.spellhud button{pointer-events:auto;margin-top:.3rem;min-height:0;padding:.3em .8em}

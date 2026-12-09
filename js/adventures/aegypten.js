@@ -6,6 +6,7 @@ export const aegypten = {
     room: { key: 'room', color: '#35306b', label: 'Jonahs Kinderzimmer' },
     destination: { key: 'bg-aegypten', color: '#f4c76a', label: 'Ägypten – Wüste und Pyramiden' }, ground: '#d9a441'
   },
+  spell: null,   // kein Drachenzauber -> kein Traumsand, keine Zauberanzeige, kein R/Schütteln
   characters: { 'Forscherin': { key: 'explorer', color: '#7fb069', label: 'Forscherin' } },
   introDialogue: [say('Heldi', 'Hallo Jonah. Heute reisen wir nach Ägypten.'), say('Jonah', 'Zu den Pyramiden? Cool!')],
   flight: { title: 'Animation: Flug nach Ägypten', emoji: '✈️' },

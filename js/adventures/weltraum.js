@@ -6,6 +6,7 @@ export const weltraum = {
     room: { key: 'room', color: '#35306b', label: 'Jonahs Kinderzimmer' },
     destination: { key: 'bg-weltraum', color: '#12083a', label: 'Weltraum – Raumstation' }, ground: '#4b3f8f'
   },
+  spell: null,   // kein Drachenzauber -> kein Traumsand, keine Zauberanzeige, kein R/Schütteln
   characters: { 'Astronautin': { key: 'astronaut', color: '#ff9f43', label: 'Astronautin' } },
   introDialogue: [say('Heldi', 'Hallo Jonah. Heute reisen wir ins Weltall.'), say('Jonah', 'Hoffentlich ist es dort nicht zu dunkel.')],
   flight: { title: 'Animation: Flug ins Weltall', emoji: '🚀' },

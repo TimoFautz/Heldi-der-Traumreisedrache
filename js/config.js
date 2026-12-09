@@ -26,3 +26,9 @@ export const WORLD_CONFIG = {
   groundMargin: 60,      // Bodenhöhe von unten
   minViewW: 520          // mindestens so viel Welt in der Breite sichtbar (Hochformat-Handy)
 };
+/** Zauber-/Traumsand-Werte (zentral anpassbar). */
+export const SPELL_CONFIG = {
+  sandValue: 5,          // Traumsand pro eingesammeltem Sandhäufchen
+  shakeThreshold: 15,    // Beschleunigungssprung (m/s²) zwischen zwei Sensor-Events = "kräftiges Schütteln"
+  shakeCooldown: 0.8     // Sekunden Pause zwischen zwei erkannten Schüttelbewegungen
+};

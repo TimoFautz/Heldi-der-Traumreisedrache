@@ -13,6 +13,10 @@ introDialogue → flightDialogue (+ flight) → problemDialogue → level (Gamep
 `sceneManager.js` hält immer EINE Szene. `story.js` baut aus einem Abenteuer die Szenenfolge. Generische Szenen in `js/scenes/` lesen nur Abenteuerdaten.
 Missionen (`js/missions.js`): `collect` (sammeln, optional zurück zum NPC) und `reach` (Ziel/Tor/NPC/fliehenden Boggart erreichen). Neuer Typ = ein Objekt in `MISSIONS` mit validate/assets/setup/update/draw/hud – Engine und Abenteuerformat bleiben gleich. Geplant: escort, deliver, repair, find, activate.
 
+## Drachenzauber (Traumsand)
+`spell: 'id'` im Abenteuer (oder `null` = kein Traumsand, keine Anzeige, kein Zauber). Definitionen: `js/spells.js` (name, icon, cost, duration, color, effects);
+Effekt-Bausteine: `js/effects.js`. Neuer Zauber = ein Eintrag in `SPELLS`, nichts sonst. Aktivierung: Taste R / Gerät schütteln (Fallback-Button ohne Bewegungssensor).
+
 ## Eigene Assets
 Bilder `assets/images/<key>.png` (Keys stehen im Abenteuer: visuals, characters, level.targetItem, level.npc.key; plus heldi, jonah, boggart, room, menu-bg, logo). Fehlt eine Datei → Platzhalter.
 Videos: `flight: { media: 'assets/video/x.mp4' }`. Vertonung: `say('Heldi','…',{audio:'assets/audio/x.mp3'})`. Physik: `js/config.js`.

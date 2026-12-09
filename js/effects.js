@@ -1,0 +1,15 @@
+/**
+ * effects.js – Zweck: Baukasten der Zaubereffekte. Ein Zauber (spells.js) listet Effekte als Daten:
+ *   effects: [{ type: 'speedBoost', factor: 1.9 }, ...]
+ * Ein Effekt-Handler darf (alles optional):
+ *   modify(mods, params)      Multiplikatoren ändern: mods = { speed, jump, gravity, enemy }
+ *   start(g, params) / update(g, dt, params) / end(g, params)   direkt auf das Game wirken
+ * Die Engine führt die Handler nur aus – sie kennt weder Zauber noch deren Namen.
+ * Neuer Effekt-Baustein = ein Eintrag hier; neuer Zauber = nur eine Definition in spells.js.
+ */
+export const EFFECTS = {
+  speedBoost:  { modify: (m, p) => { m.speed *= p.factor; } },       // Heldi läuft schneller
+  jumpBoost:   { modify: (m, p) => { m.jump *= p.factor; } },        // Heldi springt höher
+  lowGravity:  { modify: (m, p) => { m.gravity *= p.factor; } },     // factor < 1 = schwebt länger
+  slowEnemies: { modify: (m, p) => { m.enemy *= p.factor; } }        // Boggarts werden langsamer (factor < 1)
+};

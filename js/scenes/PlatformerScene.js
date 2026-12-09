@@ -10,6 +10,7 @@ export class PlatformerScene extends Scene {
   build(el) {
     el.innerHTML = `<canvas class="world"></canvas>
       <div class="hud"><span class="count"></span><span class="mission"></span><button class="pause">⏸</button></div>
+      <div class="spellhud hidden"><div class="sand"></div><div class="sname"></div><small class="shint"></small><button class="cast hidden">✨ Zauber</button></div>
       <div class="pad hidden"><button data-dir="-1">◀</button><button data-dir="1">▶</button></div><div class="banner hidden"></div>
       <section class="screen hidden"><h2>Pause</h2><button class="resume">Weiter</button><button class="secondary quit">Zum Menü</button></section>`;
   }
@@ -24,10 +25,20 @@ export class PlatformerScene extends Scene {
     q('.pause').onclick = () => { this.game.setPaused(true); q('.screen').classList.remove('hidden'); };
     q('.resume').onclick = () => { this.game.setPaused(false); q('.screen').classList.add('hidden'); };
     q('.quit').onclick = () => this.finish({ quit: true });
+    q('.cast').onclick = () => { input.spellQueued = true; };          // Fallback-Button (Handy ohne Bewegungssensor)
+    this.showCast = Input.isTouch && !sensors.motionOk;
     this.game.start(adventure);
   }
   hud(g) {
     const h = g.mission.hud(g, g.m), m = this.el.querySelector('.mission');
+    const sp = g.spellState(), box = this.el.querySelector('.spellhud');   // Zauberanzeige nur, wenn das Abenteuer einen Zauber hat
+    box.classList.toggle('hidden', !sp);
+    if (sp) {
+      this.el.querySelector('.sand').textContent = `✨ ${sp.sand}`;
+      this.el.querySelector('.sname').textContent = `${sp.spell.icon} ${sp.spell.name}`;
+      this.el.querySelector('.shint').textContent = sp.active ? `⏳ ${sp.remaining.toFixed(1)} s` : sp.ready ? (Input.isTouch ? 'Bereit – Gerät schütteln!' : 'Bereit – Taste R!') : `Noch ${sp.spell.cost - sp.sand} ✨`;
+      this.el.querySelector('.cast').classList.toggle('hidden', !(this.showCast && sp.ready));
+    }
     this.el.querySelector('.count').textContent = h.count; m.textContent = h.text; m.classList.toggle('go', !!h.go);
   }
   hint(text) {                                              // Hinweisbanner, Spiel läuft weiter

@@ -42,7 +42,7 @@ export const MISSIONS = {
         text: done ? (m.returnText || `Gehe zurück zu: ${g.adv.level.npc.label}`) : `Sammle ${g.total} ${label}` };
     }
   },
-  /** reach: { type:'reach', target:'boggart'|'goal'|'npc', targetKey?, carry?, goalKey?, text?, icon? } – Berührung des Ziels beendet die Mission */
+  /** reach: { type:'reach', target:'boggart'|'goal'|'npc', targetKey?, carry?, speed?, goalKey?, text?, icon? } – Berührung des Ziels beendet die Mission */
   reach: {
     validate: m => ['boggart', 'goal', 'npc', 'place'].includes(m.target) ? null : "reach braucht target: 'boggart', 'goal', 'npc' oder 'place'",
     assets: m => [m.carry && { key: m.carry, def: { color: '#ffd54f', label: m.carry } },
@@ -50,7 +50,7 @@ export const MISSIONS = {
                   (m.target === 'goal' || m.target === 'place') && { key: m.goalKey || 'goal', def: { color: '#fdd835', label: m.goalLabel || 'Ziel' } }].filter(Boolean),
     setup(g, m) {
       const endX = g.world - 140;
-      if (m.target === 'boggart') g.target = new Chaser(650, g.groundY, m.targetKey || 'boggart', endX, m.carry);
+      if (m.target === 'boggart') g.target = new Chaser(650, g.groundY, m.targetKey || 'boggart', endX, m.carry, m.speed);
       else if (m.target === 'npc') { g.npc.x = endX; g.target = g.npc; }                       // NPC wartet am Levelende
       else g.target = new Entity(endX, g.groundY - 90, 50, 90, m.goalKey || 'goal');          // Tor / Ort
     },
