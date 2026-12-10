@@ -1,28 +1,20 @@
 # Heldi – Der Traumreisedrache
 Statisch: HTML5, CSS3, Vanilla-JS (ES-Module), Canvas. Start: `python3 -m http.server` → http://localhost:8000 (`?debug` = Live-Physikpanel).
 
-## Neues Abenteuer anlegen (keine Spiellogik ändern)
-1. `js/adventures/_template.js` kopieren (z. B. `rom.js`) und die 8 Abschnitte ausfüllen.
-2. In `js/adventures/index.js` importieren und in `ADVENTURES` eintragen.
-Die Konsole meldet Fehler/Warnungen (fehlende Felder, Lernfrage nicht aus der Geschichte ableitbar).
+## Datengetriebene Architektur: Story ⟂ Level
+| Datei | Inhalt | Erzeugt mit |
+|---|---|---|
+| `js/stories/<id>.story.js` | NUR Geschichte: Dialoge, Erzähltexte, Cutscenes, Lernfrage, Figuren, Hintergrundbilder der Szenen | von Hand (Vorlage `_template.story.js`) |
+| `js/levels/<id>.level.js` | NUR Gameplay: Größe, Plattformen, Objekte, Mission (collect/reach), Zauber, Bodenfarbe | Level-Editor (Export) |
+| `js/adventures/index.js` | `ADVENTURE_LIST`: verknüpft je EINE Story mit EINER Level-Datei | von Hand (1 Eintrag) |
 
-## Die 8 Abschnitte
-introDialogue → flightDialogue (+ flight) → problemDialogue → level (Gameplay) → resolutionDialogue → question → returnFlight → goodbyeDialogue (danach Belohnung).
+**Neues Abenteuer:** 1. Story-Datei anlegen · 2. Level im Editor bauen, exportieren, als `.level.js` speichern · 3. beide in `js/adventures/index.js` importieren und in `ADVENTURE_LIST` eintragen. Die Konsole meldet Fehler/Warnungen (fehlende Felder, Lernfrage nicht aus der Geschichte ableitbar, Level ohne Händler/Ziel …).
 
-## Architektur
-`sceneManager.js` hält immer EINE Szene. `story.js` baut aus einem Abenteuer die Szenenfolge. Generische Szenen in `js/scenes/` lesen nur Abenteuerdaten.
-Missionen (`js/missions.js`): `collect` (sammeln, optional zurück zum NPC) und `reach` (Ziel/Tor/NPC/fliehenden Boggart erreichen). Neuer Typ = ein Objekt in `MISSIONS` mit validate/assets/setup/update/draw/hud – Engine und Abenteuerformat bleiben gleich. Geplant: escort, deliver, repair, find, activate.
+Ablauf pro Abenteuer (`story.js`): Begrüßung → Hinflug (+Erklärung) → Problem → Level → Abschlussgespräch → Lernfrage → Rückflug → Verabschiedung → Belohnung. `sceneManager.js` zeigt immer nur EINE Szene.
 
 ## Level-Editor (nur Entwickler)
-Hauptmenü → 🛠️ oben rechts → Passwort (`EDITOR_CONFIG.password` in `js/config.js`; reine Client-Sperre, kein echter Schutz).
-Werkzeug wählen → Karte anklicken (Raster 32 px), Rechtsklick entfernt, ✋ Auswahl verschiebt, rechts Eigenschaften/Warnungen, "Level testen", "Level exportieren".
-Export als `js/levels/<id>.js` speichern, in der Abenteuerdatei `import { xLevel } from '../levels/<id>.js'` und `level: xLevel`. Beispiel: `js/levels/london.js`.
-Neue Objekttypen: `js/editor/objectTypes.js`; Missionsfelder/-regeln: `js/missions.js`; Zauber erscheinen automatisch aus `js/spells.js`.
-
-## Drachenzauber (Traumsand)
-`spell: 'id'` im Abenteuer (oder `null` = kein Traumsand, keine Anzeige, kein Zauber). Definitionen: `js/spells.js` (name, icon, cost, duration, color, effects);
-Effekt-Bausteine: `js/effects.js`. Neuer Zauber = ein Eintrag in `SPELLS`, nichts sonst. Aktivierung: Taste R / Gerät schütteln (Fallback-Button ohne Bewegungssensor).
+Hauptmenü → 🛠️ oben rechts → Passwort (`EDITOR_CONFIG.password` in `js/config.js`; reine Client-Sperre). Werkzeug wählen → Karte anklicken (Raster 32 px), Rechtsklick entfernt, ✋ verschiebt, "Level testen", "Level exportieren" (erzeugt `js/levels/<id>.level.js`). Bestehende Level lassen sich über "Abenteuer laden…" bearbeiten.
+Neue Objekttypen: `js/editor/objectTypes.js`. Missionsarten/-felder/-regeln: `js/missions.js` (neuer Typ = ein Objekt). Zauber: `js/spells.js` + `js/effects.js` – erscheinen automatisch im Editor.
 
 ## Eigene Assets
-Bilder `assets/images/<key>.png` (Keys stehen im Abenteuer: visuals, characters, level.targetItem, level.npc.key; plus heldi, jonah, boggart, room, menu-bg, logo). Fehlt eine Datei → Platzhalter.
-Videos: `flight: { media: 'assets/video/x.mp4' }`. Vertonung: `say('Heldi','…',{audio:'assets/audio/x.mp3'})`. Physik: `js/config.js`.
+Bilder `assets/images/<key>.png` (Keys stehen in Story/Level; plus heldi, jonah, boggart, room, menu-bg, logo). Fehlt eine Datei → Platzhalter. Videos: `flight: { media: 'assets/video/x.mp4' }` in der Story. Vertonung: `say('Heldi','…',{audio:'assets/audio/x.mp3'})`. Physik: `js/config.js`.

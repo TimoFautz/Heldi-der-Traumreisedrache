@@ -1,11 +1,23 @@
 /**
- * index.js – Zweck: Register aller Abenteuer (Reihenfolge = Reihenfolge im Menü und beim Freischalten).
- * Neues Abenteuer: Datei anlegen, hier importieren und in ADVENTURES eintragen.
+ * index.js – Zweck: ADVENTURE-LISTE. Verknüpft je EINE Story-Datei mit EINER Level-Datei.
+ * Neues Abenteuer: js/stories/<id>.story.js + js/levels/<id>.level.js anlegen, hier importieren und eintragen.
+ * Reihenfolge = Menü und Freischaltung. Fehlerhafte Einträge werden ausgefiltert (Meldung in der Konsole).
  */
-import { validateAdventure, adaptAdventure } from './loader.js';
-import { paris } from './paris.js';
-import { london } from './london.js';
-import { aegypten } from './aegypten.js';
-import { weltraum } from './weltraum.js';
+import { validateAdventure } from './loader.js';
+import { parisStory } from '../stories/paris.story.js';
+import { parisLevel } from '../levels/paris.level.js';
+import { londonStory } from '../stories/london.story.js';
+import { londonLevel } from '../levels/london.level.js';
+import { aegyptenStory } from '../stories/aegypten.story.js';
+import { aegyptenLevel } from '../levels/aegypten.level.js';
+import { weltraumStory } from '../stories/weltraum.story.js';
+import { weltraumLevel } from '../levels/weltraum.level.js';
 
-export const ADVENTURES = [paris, london, aegypten, weltraum].map(adaptAdventure).filter(validateAdventure);   // defekte Abenteuer werden ausgefiltert
+export const ADVENTURE_LIST = [
+  { id: 'paris',    story: parisStory,    level: parisLevel },
+  { id: 'london',   story: londonStory,   level: londonLevel },
+  { id: 'aegypten', story: aegyptenStory, level: aegyptenLevel },
+  { id: 'weltraum', story: weltraumStory, level: weltraumLevel }
+];
+/** Laufzeit-Abenteuer: { id, title, story, level } */
+export const ADVENTURES = ADVENTURE_LIST.map(e => ({ id: e.id, title: e.story.title, story: e.story, level: e.level })).filter(validateAdventure);

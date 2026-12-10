@@ -28,10 +28,10 @@ export class Game {
     this.scale = Math.min(w / W.minViewW, h / W.logicalHeight);
     this.viewW = w / this.scale; this.viewH = h / this.scale;
   }
-  /** @param {object} adv Abenteuer (nutzt adv.level, adv.visuals) */
+  /** @param {object} adv Abenteuer { story, level } (Gameplay aus adv.level, Hintergrundbild aus adv.story.visuals) */
   start(adv) {
-    const lv = adv.level, S = this.S = normalizeLevel(adv);          // beide Level-Formate -> eine Struktur
-    this.adv = adv; this.visuals = adv.visuals; this.world = S.width; this.H = S.height; this.groundY = S.groundY;
+    const lv = adv.level, S = this.S = normalizeLevel(lv);
+    this.adv = adv; this.visuals = adv.story.visuals; this.groundColor = lv.groundColor || '#4a8f3c'; this.world = S.width; this.H = S.height; this.groundY = S.groundY;
     this.m = lv.mission; this.mission = MISSIONS[lv.mission.type];
     this.platforms = S.platforms;
     this.obstacles = S.obstacles.map(o => new Obstacle(o.x, o.w, o.h, o.y));
@@ -45,8 +45,8 @@ export class Game {
     this.respawn = { x: this.player.x, y: this.player.y };
     this.score = 0; this.hitT = 0; this.cd = 1; this.acc = 0; this.finished = false;
     // Zauber & Traumsand: nur wenn das Abenteuer einen Zauber definiert, sonst gibt es beides nicht
-    const spellId = lv.spell !== undefined ? lv.spell : adv.spell;    // Editor-Level darf den Zauber selbst festlegen
-    this.spell = spellId ? SPELLS[spellId] : null; this.sand = 0; this.active = []; this.castT = 0;
+    // Zauber steht im Level (lv.spell, null = keiner); Traumsand/Zauber existieren nur mit Zauber
+    this.spell = lv.spell ? SPELLS[lv.spell] : null; this.sand = 0; this.active = []; this.castT = 0;
     this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1 };
     this.sandItems = this.spell ? S.sand.map(s => new Collectible(s.x, s.y, 'dreamsand', 24)) : [];
     this.mission.setup(this, this.m);
@@ -125,7 +125,7 @@ export class Game {
     const cam = Math.max(0, Math.min(this.world - this.viewW, p.x - this.viewW * 0.35)), H = this.H;
     const camY = H <= this.viewH ? -(this.viewH - H) : Math.max(0, Math.min(H - this.viewH, p.y + p.h / 2 - this.viewH * 0.6));
     ctx.save(); ctx.translate(-cam, -camY);
-    ctx.fillStyle = v.ground || '#4a8f3c'; ctx.fillRect(cam - 10, this.groundY, this.viewW + 20, H - this.groundY + 200);
+    ctx.fillStyle = this.groundColor; ctx.fillRect(cam - 10, this.groundY, this.viewW + 20, H - this.groundY + 200);
     this.decorations.forEach(d => d.draw(ctx));
     ctx.fillStyle = '#8a5a2b'; this.platforms.forEach(pl => ctx.fillRect(pl.x, pl.y, pl.w, pl.h));
     this.checkpoints.forEach(c => { ctx.globalAlpha = c.on ? 1 : 0.5; c.draw(ctx); ctx.globalAlpha = 1; });

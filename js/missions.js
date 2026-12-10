@@ -46,7 +46,7 @@ export const MISSIONS = {
     hud(g, m) {
       const done = g.collected >= g.total, label = m.itemLabel || m.item;
       return { count: `${m.icon || '⭐'} ${g.collected}/${g.total}`, go: done,
-        text: done ? (m.returnText || `Gehe zurück zu: ${g.adv.level.npc.label}`) : `Sammle ${g.total} ${label}` };
+        text: done ? (m.returnText || `Gehe zurück zu: ${g.S.npc ? g.S.npc.label : 'NPC'}`) : `Sammle ${g.total} ${label}` };
     }
   },
   /** reach: { type:'reach', target:'boggart'|'goal'|'npc', targetKey?, carry?, speed?, goalKey?, text?, icon? } – Berührung des Ziels beendet die Mission */
@@ -64,7 +64,7 @@ export const MISSIONS = {
     setup(g, m) {
       const S = g.S, endX = g.endX = S.goal ? S.goal.x : g.world - 140;
       if (m.target === 'boggart') g.target = new Chaser(S.chaser ? S.chaser.x : 650, g.groundY, m.targetKey || 'boggart', endX, m.carry || null, m.speed);
-      else if (m.target === 'npc') { if (S.legacy) g.npc.x = endX; g.target = g.npc; }        // NPC (alt: am Levelende)
+      else if (m.target === 'npc') g.target = g.npc;                                          // NPC dort, wo er im Level steht
       else g.target = new Entity(S.goal ? S.goal.x : endX, S.goal ? S.goal.y : g.groundY - 90, 50, 90, m.goalKey || 'goal');   // Tor / Ort
     },
     update(g, dt) {

@@ -8,7 +8,7 @@ import { normalizeLevel } from '../levels.js';
 import { EDITOR_CONFIG as E } from '../config.js';
 
 export const defaultMission = type => ({ type, ...Object.fromEntries(MISSIONS[type].fields.map(f => [f.key, f.def])) });
-export const newModel = () => ({ id: 'neues-level', width: E.defaultWidth, height: E.defaultHeight, groundMargin: E.groundMargin, spell: null,
+export const newModel = () => ({ id: 'neues-level', width: E.defaultWidth, height: E.defaultHeight, groundMargin: E.groundMargin, groundColor: '#4a8f3c', spell: null,
   mission: defaultMission('collect'), objects: [] });
 export const groundYOf = m => m.height - m.groundMargin;
 
@@ -19,9 +19,9 @@ export function makeObject(model, type, x, y) {
   (T.extra || []).forEach(f => { o[f.key] = f.def == null ? (model.mission.item || 'cheese') : f.def; });
   return o;
 }
-/** Lädt ein Abenteuer (altes ODER neues Level-Format) in den Editor. */
+/** Lädt das Level eines Abenteuers (aus einer .level.js-Datei) in den Editor. */
 export function modelFromAdventure(adv) {
-  const S = normalizeLevel(adv), lv = adv.level, gy = S.groundY, objs = [];
+  const lv = adv.level, S = normalizeLevel(lv), gy = S.groundY, objs = [];
   const add = (type, o, extra = {}) => objs.push({ type, x: o.x, y: o.y, ...(OBJECT_TYPES[type].resizable ? { w: o.w, h: o.h } : {}), ...extra });
   add('playerStart', S.start || { x: 120, y: gy - 40 });
   S.platforms.forEach(p => add('platform', p)); S.obstacles.forEach(o => add('obstacle', o));
@@ -29,15 +29,14 @@ export function modelFromAdventure(adv) {
   S.enemies.forEach(e => add('enemy', e, { range: e.max - e.min }));
   S.items.forEach(i => add('item', i, { itemType: i.type })); S.sand.forEach(s => add('sand', s));
   S.decorations.forEach(d => add('decoration', d, { key: d.key || 'deco' })); S.checkpoints.forEach(c => add('checkpoint', c));
-  const m = lv.mission;
-  if (S.goal || (S.legacy && m.type === 'reach' && m.target !== 'npc')) add('goal', S.goal || { x: S.width - 140, y: gy - 90 });
-  if (S.chaser || (S.legacy && m.type === 'reach' && m.target === 'boggart')) add('chaser', S.chaser || { x: 650, y: gy - 40 });
-  return { id: adv.id, width: S.width, height: S.height, groundMargin: S.height - gy, spell: (lv.spell !== undefined ? lv.spell : adv.spell) || null,
-    mission: structuredClone(m), objects: objs };
+  if (S.goal) add('goal', S.goal);
+  if (S.chaser) add('chaser', S.chaser);
+  return { id: adv.id, width: S.width, height: S.height, groundMargin: S.height - gy, groundColor: lv.groundColor || '#4a8f3c', spell: lv.spell || null,
+    mission: structuredClone(lv.mission), objects: objs };
 }
 /** model -> Leveldefinition (genau das Format, das die Engine liest). */
 export function toLevelDef(model) {
-  const def = { id: model.id, width: model.width, height: model.height, groundMargin: model.groundMargin, spell: model.spell || null, mission: model.mission };
+  const def = { id: model.id, width: model.width, height: model.height, groundMargin: model.groundMargin, groundColor: model.groundColor, spell: model.spell || null, mission: model.mission };
   Object.entries(OBJECT_TYPES).forEach(([type, T]) => {
     const list = model.objects.filter(o => o.type === type);
     const pick = o => { const r = {}; (T.extra || []).forEach(f => { r[f.exportAs || f.key] = o[f.key]; });
@@ -56,11 +55,11 @@ export function exportJs(model) {
   const def = toLevelDef(model), name = camel(model.id) + 'Level';
   const lines = Object.entries(def).map(([k, v]) => Array.isArray(v)
     ? `  ${k}: [${v.length ? '\n' + v.map(o => '    ' + js(o)).join(',\n') + '\n  ' : ''}]` : `  ${k}: ${js(v)}`);
-  const code = `/** Vom Heldi-Editor exportiert. Speichern als js/levels/${model.id}.js */\nexport const ${name} = {\n${lines.join(',\n')}\n};\n`;
-  return { code, name, file: `js/levels/${model.id}.js` };
+  const code = `/** Vom Heldi-Editor exportiert. Speichern als js/levels/${model.id}.level.js */\nexport const ${name} = {\n${lines.join(',\n')}\n};\n`;
+  return { code, name, file: `js/levels/${model.id}.level.js` };
 }
-/** Minimales Abenteuer, um ein Editor-Level direkt zu spielen ("Level testen"). */
+/** Minimales Abenteuer { story, level }, um ein Editor-Level direkt zu spielen ("Level testen"). Die Story ist nur ein Platzhalter. */
 export function testAdventure(def) {
-  return { id: 'editor-test', title: 'Editor-Test', place: 'Test', spell: def.spell, characters: {}, level: def,
-    visuals: { room: { key: 'room', color: '#35306b', label: '' }, destination: { key: 'bg-editor', color: '#6aa9ff', label: 'Editor-Test' }, ground: '#4a8f3c' } };
+  return { id: 'editor-test', title: 'Editor-Test', level: def, story: { id: 'editor-test', title: 'Editor-Test', characters: {},
+    visuals: { room: { key: 'room', color: '#35306b', label: '' }, destination: { key: 'bg-editor', color: '#6aa9ff', label: 'Editor-Test' } } } };
 }

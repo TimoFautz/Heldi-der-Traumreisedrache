@@ -28,7 +28,7 @@ export class EditorScene extends Scene {
       <nav class="ed-tools"></nav>
       <main class="ed-map"><div class="ed-scroll"><canvas></canvas></div><small class="ed-status"></small></main>
       <aside class="ed-side"><section class="ed-set"></section><section class="ed-prop"></section><section class="ed-warn"></section></aside>
-      <div class="ed-export hidden"><div><p>Als <b class="x-file"></b> speichern. Im Abenteuer: <code class="x-use"></code></p>
+      <div class="ed-export hidden"><div><p>Als <b class="x-file"></b> speichern, dann <code class="x-use"></code></p>
         <textarea readonly></textarea><div><button class="b-copy">Kopieren</button><button class="b-xclose secondary">Schließen</button></div></div></div></div>`;
   }
   start() {
@@ -46,6 +46,7 @@ export class EditorScene extends Scene {
       const m = this.model, M = MISSIONS[m.mission.type];
       q('.ed-set').innerHTML = `<h3>Level</h3>${field('ID (Dateiname)', `<input class="i-id" value="${m.id}">`)}
         ${field('Breite (px)', `<input type="number" class="i-w" step="${G}" value="${m.width}">`)}${field('Höhe (px)', `<input type="number" class="i-h" step="${G}" value="${m.height}">`)}
+        ${field('Bodenfarbe', `<input type="color" class="i-gc" value="${m.groundColor}">`)}
         ${field('Zauber', `<select class="i-spell"><option value="">Kein Zauber</option>${Object.values(SPELLS).map(s => `<option value="${s.id}" ${m.spell === s.id ? 'selected' : ''}>${s.icon} ${s.name}</option>`).join('')}</select>`)}
         <h3>Mission</h3>${field('Missionsart', `<select class="i-mt">${Object.entries(MISSIONS).map(([k, v]) => `<option value="${k}" ${k === m.mission.type ? 'selected' : ''}>${v.label || k}</option>`).join('')}</select>`)}
         ${M.fields.map(f => field(f.label, f.type === 'select' ? `<select data-m="${f.key}">${f.options.map(o => `<option ${m.mission[f.key] === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`
@@ -53,6 +54,7 @@ export class EditorScene extends Scene {
       const on = (s, fn) => q(s).onchange = fn;
       on('.i-id', e => { m.id = e.target.value.trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'level'; this.update(); });
       on('.i-w', e => { m.width = Math.max(640, +e.target.value || 640); this.update(true); }); on('.i-h', e => { m.height = Math.max(450, +e.target.value || 450); this.update(true); });
+      on('.i-gc', e => { m.groundColor = e.target.value; this.update(); });
       on('.i-spell', e => { m.spell = e.target.value || null; this.update(); });
       on('.i-mt', e => { m.mission = defaultMission(e.target.value); renderSettings(); this.update(); });
       q('.ed-set').querySelectorAll('[data-m]').forEach(i => i.onchange = () => {
@@ -106,7 +108,7 @@ export class EditorScene extends Scene {
     q('.b-test').onclick = () => this.finish({ action: 'test', model: this.model });
     q('.b-close').onclick = () => this.finish({ action: 'close', model: this.model });
     q('.b-exp').onclick = () => { const x = exportJs(this.model); q('textarea').value = x.code; q('.x-file').textContent = x.file;
-      q('.x-use').textContent = `import { ${x.name} } from '../levels/${this.model.id}.js';  …  level: ${x.name}`; q('.ed-export').classList.remove('hidden'); q('textarea').select(); };
+      q('.x-use').textContent = `in js/adventures/index.js:  import { ${x.name} } from '../levels/${this.model.id}.level.js';  →  { id: '${this.model.id}', story: …Story, level: ${x.name} }`; q('.ed-export').classList.remove('hidden'); q('textarea').select(); };
     q('.b-xclose').onclick = () => q('.ed-export').classList.add('hidden');
     q('.b-copy').onclick = async e => { const ta = q('textarea'); ta.select(); try { await navigator.clipboard.writeText(ta.value); } catch { document.execCommand('copy'); } e.target.textContent = 'Kopiert ✔'; setTimeout(() => { e.target.textContent = 'Kopieren'; }, 1500); };
     this.refreshTools(); renderSettings(); renderProps(); this.update(true);

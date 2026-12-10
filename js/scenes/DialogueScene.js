@@ -1,7 +1,7 @@
 /**
- * DialogueScene.js – Zweck: GENERISCHER Bilderbuch-Dialog. Liest alles aus step + ctx.adventure:
- * step.section ('room'|'destination') wählt den Hintergrund aus adventure.visuals, step.lines die Zeilen.
- * Standardfiguren: Kinderzimmer = Heldi + Jonah; Zielort = Heldi + Jonah + NPC des Levels.
+ * DialogueScene.js – Zweck: GENERISCHER Bilderbuch-Dialog. Liest alles aus step + der Story des Abenteuers:
+ * step.section ('room'|'destination') wählt den Hintergrund aus story.visuals, step.lines die Zeilen.
+ * Standardfiguren: Kinderzimmer = Heldi + Jonah; Zielort = Heldi + Jonah + Figuren mit stage:'destination' (story.characters).
  * Pro Zeile optional: `add` (zusätzliche Figuren) oder `actors` (Bühne ersetzen).
  */
 import { Scene } from './Scene.js';
@@ -12,10 +12,10 @@ import { portraitKey } from '../story.js';
 export class DialogueScene extends Scene {
   build(el) { el.innerHTML = `<canvas class="stage"></canvas>${dialogueHtml}`; }
   start() {
-    const adv = this.ctx.adventure, bg = adv.visuals[this.step.section], stage = this.el.querySelector('.stage'), sx = stage.getContext('2d');
+    const adv = this.ctx.adventure, bg = adv.story.visuals[this.step.section], stage = this.el.querySelector('.stage'), sx = stage.getContext('2d');
     const base = this.step.section === 'room'
       ? [{ key: 'heldi', x: .78, y: .35 }, { key: 'jonah', x: .22, y: .5 }]
-      : [{ key: 'heldi', x: .28, y: .4 }, { key: 'jonah', x: .12, y: .5 }, { key: adv.level.npc.key, x: .8, y: .45 }];
+      : [{ key: 'heldi', x: .28, y: .4 }, { key: 'jonah', x: .12, y: .5 }, ...Object.values(adv.story.characters || {}).filter(c => c.stage === 'destination').map((c, i) => ({ key: c.key, x: .8 - i * .13, y: .45 }))];
     let actors = [], last = performance.now();
     const frame = now => {                                  // Bühne zeichnen (endet in exit())
       if (this.dead) return;
