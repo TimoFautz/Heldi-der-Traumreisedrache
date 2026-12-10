@@ -5,6 +5,7 @@ export const parisLevel = {
   height: 450,
   groundMargin: 60,
   groundColor: "#4a8f3c",
+  maxHp: 5,
   spell: null,
   mission: { type: "collect", item: "cheese", itemLabel: "Käse", amount: 5, returnToNpc: true, icon: "🧀", returnText: "Gehe zurück zum Händler!" },
   platforms: [
@@ -19,11 +20,12 @@ export const parisLevel = {
     { key: "merchant", label: "Käsehändler", x: 40, y: 326 }
   ],
   enemies: [
-    { range: 300, x: 700, y: 350 },
-    { range: 250, x: 1000, y: 350 },
-    { range: 250, x: 1500, y: 350 },
-    { range: 250, x: 2000, y: 350 }
+    { type: "boggart", range: 300, x: 700, y: 350 },
+    { type: "boggart", range: 250, x: 1000, y: 350 },
+    { type: "boggart", range: 250, x: 1500, y: 350 },
+    { type: "boggart", range: 250, x: 2000, y: 350 }
   ],
+  hazards: [],
   items: [
     { type: "cheese", x: 470, y: 246 },
     { type: "cheese", x: 850, y: 196 },

@@ -5,6 +5,7 @@ export const londonLevel = {
   height: 450,
   groundMargin: 60,
   groundColor: "#555b6e",
+  maxHp: 5,
   spell: "lightning",
   mission: { type: "reach", target: "boggart", carry: "bell", icon: "🔔", speed: 400, text: "Fange den Boggart mit der Glocke!" },
   platforms: [
@@ -14,7 +15,7 @@ export const londonLevel = {
     { x: 1800, y: 250, w: 140, h: 14 }
   ],
   obstacles: [
-    { x: 560, y: 350, w: 50, h: 40 },
+    { x: 640, y: 350, w: 50, h: 40 },
     { x: 1150, y: 335, w: 50, h: 55 },
     { x: 1650, y: 350, w: 60, h: 40 },
     { x: 2050, y: 340, w: 50, h: 50 }
@@ -24,9 +25,11 @@ export const londonLevel = {
     { key: "warden", label: "Aufseher", x: 40, y: 326 }
   ],
   enemies: [
-    { range: 250, x: 750, y: 350 },
-    { range: 250, x: 1250, y: 350 }
+    { type: "boggart", range: 250, x: 750, y: 350 },
+    { type: "boggart", range: 250, x: 1250, y: 350 },
+    { type: "bearwolf", range: 300, x: 1550, y: 326 }
   ],
+  hazards: [],
   items: [],
   sand: [
     { x: 250, y: 346 },
@@ -53,7 +56,7 @@ export const londonLevel = {
     { x: 2275, y: 346 }
   ],
   goal: { x: 2260, y: 300 },
-  chaser: { x: 650, y: 350 },
+  chaser: { x: 760, y: 350 },
   checkpoints: [],
   decorations: []
 };

@@ -3,14 +3,14 @@
  * Liefert Warnungen als Texte: fehlende Pflichtobjekte, Objekte in Plattformen/Boden/außerhalb, Missionsvorgaben,
  * Zauber/Traumsand-Konsistenz und eine Erreichbarkeits-Schätzung aus der aktuellen Sprungphysik (PLAYER_CONFIG).
  */
-import { OBJECT_TYPES as T } from './objectTypes.js';
+import { OBJECT_TYPES as T, sizeOf } from './objectTypes.js';
 import { MISSIONS } from '../missions.js';
 import { SPELLS } from '../spells.js';
 import { PLAYER_CONFIG as C, SPELL_CONFIG as S } from '../config.js';
 import { groundYOf } from './levelModel.js';
 
 const overlap = (a, b, pad = 2) => a.x + a.w - pad > b.x && a.x + pad < b.x + b.w && a.y + a.h - pad > b.y && a.y + pad < b.y + b.h;
-const box = o => ({ x: o.x, y: o.y, w: T[o.type].resizable ? o.w : T[o.type].w, h: T[o.type].resizable ? o.h : T[o.type].h });
+const box = o => ({ x: o.x, y: o.y, ...sizeOf(o) });
 
 export function checkLevel(model) {
   const out = [], by = t => model.objects.filter(o => o.type === t), gy = groundYOf(model), m = model.mission, M = MISSIONS[m.type];
@@ -27,6 +27,14 @@ export function checkLevel(model) {
     else if (b.y + b.h > gy + 2) out.push(`Warnung: ${name(o)} befindet sich im Boden.`);
     if (b.x < 0 || b.y < 0 || b.x + b.w > model.width) out.push(`Warnung: ${name(o)} liegt außerhalb des Levels.`);
   });
+  // 2b) Hindernisse/Plattformen, die vom Boden aus höher als jede Sprunghöhe sind, versperren den Weg
+  const jhMax = C.jumpForce ** 2 / (2 * C.gravity) * 0.9;
+  solids.forEach(s => { if (s.y + s.h >= gy - 2 && gy - s.y > jhMax) out.push(`Warnung: ${name(s)} ist höher als die Sprunghöhe (${Math.round(jhMax)} px) und blockiert den Weg.`); });
+  // 2c) Zu wenig Platz über einem Hindernis (Plattform darüber): Heldi (40 px hoch) käme nicht hinüber
+  by('obstacle').forEach(o => solids.filter(p => p.type === 'platform' && !p.oneWay).forEach(p => {
+    const gap = o.y - (p.y + p.h);
+    if (p.x < o.x + o.w + 10 && p.x + p.w > o.x - 70 && gap >= -2 && gap < 40 + 2) out.push(`Warnung: Über ${name(o)} ist zu wenig Platz (Plattform darüber) – Heldi kommt nicht hinüber.`);
+  }));
   // 3) Zauber / Traumsand
   const sand = by('sand').length;
   if (!model.spell && sand) out.push('Hinweis: Traumsand ist gesetzt, aber kein Zauber gewählt – es wird nicht gespawnt.');

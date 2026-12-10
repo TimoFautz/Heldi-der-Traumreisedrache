@@ -8,7 +8,7 @@ import { normalizeLevel } from '../levels.js';
 import { EDITOR_CONFIG as E } from '../config.js';
 
 export const defaultMission = type => ({ type, ...Object.fromEntries(MISSIONS[type].fields.map(f => [f.key, f.def])) });
-export const newModel = () => ({ id: 'neues-level', width: E.defaultWidth, height: E.defaultHeight, groundMargin: E.groundMargin, groundColor: '#4a8f3c', spell: null,
+export const newModel = () => ({ id: 'neues-level', width: E.defaultWidth, height: E.defaultHeight, groundMargin: E.groundMargin, groundColor: '#4a8f3c', maxHp: 5, spell: null,
   mission: defaultMission('collect'), objects: [] });
 export const groundYOf = m => m.height - m.groundMargin;
 
@@ -24,22 +24,23 @@ export function modelFromAdventure(adv) {
   const lv = adv.level, S = normalizeLevel(lv), gy = S.groundY, objs = [];
   const add = (type, o, extra = {}) => objs.push({ type, x: o.x, y: o.y, ...(OBJECT_TYPES[type].resizable ? { w: o.w, h: o.h } : {}), ...extra });
   add('playerStart', S.start || { x: 120, y: gy - 40 });
-  S.platforms.forEach(p => add('platform', p)); S.obstacles.forEach(o => add('obstacle', o));
+  S.platforms.forEach(p => add('platform', p, { oneWay: !!p.oneWay })); S.obstacles.forEach(o => add('obstacle', o));
   if (S.npc) add('npc', S.npc, { key: S.npc.key, label: S.npc.label });
-  S.enemies.forEach(e => add('enemy', e, { range: e.max - e.min }));
+  S.enemies.forEach(e => add('enemy', e, { range: e.max - e.min, enemyType: e.type }));
+  S.hazards.forEach(h => add('hazard', h, { damage: h.damage }));
   S.items.forEach(i => add('item', i, { itemType: i.type })); S.sand.forEach(s => add('sand', s));
   S.decorations.forEach(d => add('decoration', d, { key: d.key || 'deco' })); S.checkpoints.forEach(c => add('checkpoint', c));
   if (S.goal) add('goal', S.goal);
   if (S.chaser) add('chaser', S.chaser);
-  return { id: adv.id, width: S.width, height: S.height, groundMargin: S.height - gy, groundColor: lv.groundColor || '#4a8f3c', spell: lv.spell || null,
+  return { id: adv.id, width: S.width, height: S.height, groundMargin: S.height - gy, groundColor: lv.groundColor || '#4a8f3c', maxHp: lv.maxHp ?? 5, spell: lv.spell || null,
     mission: structuredClone(lv.mission), objects: objs };
 }
 /** model -> Leveldefinition (genau das Format, das die Engine liest). */
 export function toLevelDef(model) {
-  const def = { id: model.id, width: model.width, height: model.height, groundMargin: model.groundMargin, groundColor: model.groundColor, spell: model.spell || null, mission: model.mission };
+  const def = { id: model.id, width: model.width, height: model.height, groundMargin: model.groundMargin, groundColor: model.groundColor, maxHp: model.maxHp, spell: model.spell || null, mission: model.mission };
   Object.entries(OBJECT_TYPES).forEach(([type, T]) => {
     const list = model.objects.filter(o => o.type === type);
-    const pick = o => { const r = {}; (T.extra || []).forEach(f => { r[f.exportAs || f.key] = o[f.key]; });
+    const pick = o => { const r = {}; (T.extra || []).forEach(f => { if (!(f.omitDefault && o[f.key] === f.def)) r[f.exportAs || f.key] = o[f.key]; });
       const base = { x: o.x, y: o.y, ...(T.resizable ? { w: o.w, h: o.h } : {}) }; return { ...r, ...base }; };
     if (T.single) { if (list[0]) def[T.collection] = { x: list[0].x, y: list[0].y }; } else def[T.collection] = list.map(pick);
   });

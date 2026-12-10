@@ -5,6 +5,7 @@
 import { Assets } from '../assets.js';
 import { MISSIONS, PLANNED } from '../missions.js';
 import { SPELLS } from '../spells.js';
+import { enemyRegistry } from '../enemies/index.js';
 
 const BUILTIN_SPEAKERS = ['Heldi', 'Jonah', 'Boggart', 'Erzähler'];
 const COLLECTION = { playerStart: lv => lv.playerStart, npc: lv => lv.npcs && lv.npcs[0], goal: lv => lv.goal, chaser: lv => lv.chaser };
@@ -40,6 +41,7 @@ export function validateAdventure(a) {
       const e = MISSIONS[m.type].validate(m); if (e) err.push(e);
       ['playerStart', ...MISSIONS[m.type].requires(m)].forEach(t => { if (!COLLECTION[t](lv)) err.push(`level braucht ${t} (im Editor setzen)`); });
     }
+    (lv.enemies || []).forEach(e => { if (!enemyRegistry.has(e.type || 'boggart')) err.push(`level.enemies: unbekannter Gegnertyp "${e.type}" (registriert: ${enemyRegistry.list().join(', ')})`); });
     if (lv.spell === undefined) warn.push('level.spell fehlt – im Editor "Kein Zauber" oder einen Zauber wählen');
     else if (lv.spell !== null && !SPELLS[lv.spell]) err.push(`level.spell "${lv.spell}" ist nicht im Zauberregister (spells.js): ${Object.keys(SPELLS).join(', ')}`);
   }
@@ -55,7 +57,7 @@ export function prepareAdventure(a) {
   (lv.npcs || []).forEach(n => jobs.push(Assets.register(n.key, { color: '#c78a4b', label: n.label })));
   new Set((lv.items || []).map(i => i.type)).forEach(t => jobs.push(Assets.register(t, { color: '#ffd93b', label: t })));
   (lv.decorations || []).forEach(d => jobs.push(Assets.register(d.key || 'deco', { color: '#81c784', label: d.key || 'Deko' })));
-  if (lv.enemyKey) jobs.push(Assets.register(lv.enemyKey, { color: '#c0392b', shape: 'circle', label: 'Boggart' }));
+  new Set((lv.enemies || []).map(e => e.type || 'boggart')).forEach(t => { const d = enemyRegistry.defaults(t); jobs.push(Assets.register(d.key, { color: d.color, shape: 'circle', label: d.label })); });
   if (lv.spell) jobs.push(Assets.register('dreamsand', { color: '#b388ff', shape: 'circle', label: '✨' }));   // Traumsand nur mit Zauber
   MISSIONS[lv.mission.type].assets(lv.mission).forEach(x => jobs.push(Assets.register(x.key, x.def)));
   return Promise.all(jobs);

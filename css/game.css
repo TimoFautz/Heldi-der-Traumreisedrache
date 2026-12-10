@@ -19,3 +19,5 @@
 .spellhud .sand{font-weight:bold}
 .spellhud small{display:block;font-size:.75em;opacity:.9}
 .spellhud button{pointer-events:auto;margin-top:.3rem;min-height:0;padding:.3em .8em}
+/* Lebenspunkte */
+.hearts{position:absolute;top:calc(var(--sat) + 2.3rem);left:calc(var(--sal) + .6rem);font-size:clamp(.9rem,3.2vmin,1.4rem);letter-spacing:.05em;text-shadow:0 2px 3px #000;pointer-events:none}

@@ -16,6 +16,9 @@ export const PLAYER_CONFIG = {
   tiltFullDeg: 30,       // nur bei analogTilt: Winkel für volles Tempo
   knockback: 80,         // Rückstoß bei Boggart-Treffer (px)
   boggartSpeed: 100,     // Boggart-Patrouille (px/s)
+  maxHp: 5,              // Lebenspunkte (Level kann mit level.maxHp überschreiben)
+  invulnTime: 1.0,       // Unverwundbarkeit nach Schaden (s) – Heldi blinkt
+  knockbackSpeed: 640,   // Rückstoß-Impuls bei Gegnerschaden (px/s, klingt in ~0,3 s ab)
   chaseSpeed: 360,       // fliehender Boggart (reach-Mission, px/s) – langsamer als moveSpeed, damit er einholbar bleibt
   chaseWaitDistance: 650 // liegt der Spieler weiter zurück, wartet der Boggart (px)
 };

@@ -1,22 +1,25 @@
 /**
- * game.js – Zweck: Generische Spielwelt (Seitenscroller) und Game-Loop. Inhalte kommen aus `adventure.level`;
- * das Missionsziel liefert missions.js (Engine kennt keine konkrete Mission).
+ * game.js – Zweck: Generische Spielwelt (Seitenscroller) und Game-Loop. Inhalte kommen aus adventure.level (*.level.js);
+ * das Missionsziel liefert missions.js, Gegner das Gegner-Register (enemies/), Zauber spells.js/effects.js.
+ * Klare Trennung der Objektarten:
+ *   Hindernisse/Plattformen (solids)  blockieren Bewegung (physics.js) – kein Schaden, kein Rückstoß
+ *   Gegner & Gefahren                 verursachen Schaden (damage) – Lebenspunkte, Unverwundbarkeit, Blinken
+ *   Missionsobjekte                   Käse, Glocke, Traumsand … werden eingesammelt/berührt, nie schädlich
  * Physik: FESTER Zeitschritt (Accumulator) -> gleiche Simulation auf jedem Gerät.
- * Darstellung: logische Weltkoordinaten (Boden y=390); resize() skaliert, Kamera folgt Heldi.
- * Zauber: adventure.spell (ID oder null) -> Definition aus spells.js; Effekte laufen über effects.js (datengetrieben).
- * Stomp: Sprung von oben besiegt Patrouillen-Boggarts; Seitenkontakt/Hindernis = Rückstoß + 1 s Unverwundbarkeit.
+ * Darstellung: logische Weltkoordinaten; resize() skaliert, Kamera folgt Heldi (horizontal, vertikal bei hohen Leveln).
  */
 import { Player } from './player.js';
-import { Boggart, Npc, Obstacle, Collectible, Entity } from './boggart.js';
+import { Npc, Obstacle, Collectible, Entity, Hazard } from './entities.js';
+import { enemyRegistry } from './enemies/index.js';
 import { Assets } from './assets.js';
 import { normalizeLevel } from './levels.js';
 import { MISSIONS } from './missions.js';
 import { SPELLS } from './spells.js';
 import { EFFECTS } from './effects.js';
-import { WORLD_CONFIG as W, PLAYER_CONFIG as C, SPELL_CONFIG as S } from './config.js';
+import { WORLD_CONFIG as W, PLAYER_CONFIG as C, SPELL_CONFIG as SC } from './config.js';
 
 export class Game {
-  /** @param {HTMLCanvasElement} canvas @param {Input} input @param {{onHud:Function,onComplete:Function,onHint:Function}} cb */
+  /** @param {HTMLCanvasElement} canvas @param {Input} input @param {{onHud:Function,onComplete:Function,onHint:Function,onFail:Function}} cb */
   constructor(canvas, input, cb) {
     this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.input = input; this.cb = cb;
     this.groundY = W.logicalHeight - W.groundMargin; this.running = false; this.paused = false; this.loopId = 0;
@@ -30,57 +33,69 @@ export class Game {
   }
   /** @param {object} adv Abenteuer { story, level } (Gameplay aus adv.level, Hintergrundbild aus adv.story.visuals) */
   start(adv) {
-    const lv = adv.level, S = this.S = normalizeLevel(lv);
-    this.adv = adv; this.visuals = adv.story.visuals; this.groundColor = lv.groundColor || '#4a8f3c'; this.world = S.width; this.H = S.height; this.groundY = S.groundY;
+    const lv = adv.level, L = this.S = normalizeLevel(lv);
+    this.adv = adv; this.visuals = adv.story.visuals; this.groundColor = lv.groundColor || '#4a8f3c';
+    this.world = L.width; this.H = L.height; this.groundY = L.groundY;
     this.m = lv.mission; this.mission = MISSIONS[lv.mission.type];
-    this.platforms = S.platforms;
-    this.obstacles = S.obstacles.map(o => new Obstacle(o.x, o.w, o.h, o.y));
-    this.solids = [...this.platforms, ...this.obstacles.map(o => ({ x: o.x, y: o.y, w: o.w }))];   // landbar (Hindernisse auch von oben)
-    this.boggarts = S.enemies.map(e => { const b = new Boggart(e.min, e.max, this.groundY, lv.enemyKey); b.y = e.y; return b; });
-    this.npc = new Npc(S.npc ? S.npc.x : -9999, this.groundY, S.npc ? S.npc.key : 'merchant'); if (S.npc && S.npc.y != null) this.npc.y = S.npc.y;
-    this.decorations = S.decorations.map(d => new Entity(d.x, d.y, d.w || 64, d.h || 64, d.key || 'deco'));
-    this.checkpoints = S.checkpoints.map(c => new Entity(c.x, c.y, 32, 64, 'checkpoint'));
+    this.platforms = L.platforms;
+    this.obstacles = L.obstacles.map(o => new Obstacle(o.x, o.w, o.h, o.y));
+    // feste Objekte: Plattformen + Hindernisse blockieren Bewegung (Plattform mit oneWay nur von oben betretbar)
+    this.solids = [...L.platforms.map(p => ({ x: p.x, y: p.y, w: p.w, h: p.h, oneWay: !!p.oneWay })), ...this.obstacles.map(o => ({ x: o.x, y: o.y, w: o.w, h: o.h }))];
+    this.enemies = L.enemies.map(e => enemyRegistry.create(e));
+    this.hazards = L.hazards.map(h => new Hazard(h.x, h.y, h.w, h.h, h.damage));
+    this.npc = new Npc(L.npc ? L.npc.x : -9999, this.groundY, L.npc ? L.npc.key : 'merchant'); if (L.npc && L.npc.y != null) this.npc.y = L.npc.y;
+    this.decorations = L.decorations.map(d => new Entity(d.x, d.y, d.w || 64, d.h || 64, d.key || 'deco'));
+    this.checkpoints = L.checkpoints.map(c => new Entity(c.x, c.y, 32, 64, 'checkpoint'));
     this.player = new Player(this.groundY);
-    if (S.start) { this.player.x = S.start.x; this.player.y = S.start.y; }
+    if (L.start) { this.player.x = L.start.x; this.player.y = L.start.y; }
     this.respawn = { x: this.player.x, y: this.player.y };
-    this.score = 0; this.hitT = 0; this.cd = 1; this.acc = 0; this.finished = false;
-    // Zauber & Traumsand: nur wenn das Abenteuer einen Zauber definiert, sonst gibt es beides nicht
-    // Zauber steht im Level (lv.spell, null = keiner); Traumsand/Zauber existieren nur mit Zauber
+    this.maxHp = lv.maxHp ?? C.maxHp; this.hp = this.maxHp;
+    // Zauber & Traumsand: nur wenn das Level einen Zauber definiert
     this.spell = lv.spell ? SPELLS[lv.spell] : null; this.sand = 0; this.active = []; this.castT = 0;
     this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1 };
-    this.sandItems = this.spell ? S.sand.map(s => new Collectible(s.x, s.y, 'dreamsand', 24)) : [];
+    this.sandItems = this.spell ? L.sand.map(s => new Collectible(s.x, s.y, 'dreamsand', 24)) : [];
+    this.score = 0; this.hitT = 0; this.cd = 1; this.acc = 0; this.finished = false;
     this.mission.setup(this, this.m);
     this.running = true; this.paused = false; this.input.consumeJump(); this.cb.onHud(this); this.last = performance.now();
     const id = ++this.loopId; requestAnimationFrame(t => this.loop(t, id));
   }
   stop() { this.running = false; this.loopId++; }
   setPaused(p) { this.paused = p; this.last = performance.now(); this.input.consumeJump(); }
-  /** Von der Mission aufgerufen: Ziel erreicht -> Szene beenden (Spielschritte stoppen sofort). */
+  /** Mission erfüllt (von der Mission aufgerufen). */
   complete() { if (this.finished) return; this.finished = true; this.paused = true; this.cb.onComplete(this); }
-  /** Von der Mission aufgerufen: kurzer Hinweis, Spiel läuft weiter. */
+  /** Kurzer Hinweis (von der Mission aufgerufen), Spiel läuft weiter. */
   hint(text) { this.cb.onHint(text); }
-  /** Zustand für die Zauberanzeige (null = kein Zauber im Abenteuer -> HUD zeigt nichts). */
+  /** Mission fehlgeschlagen (Lebenspunkte 0): Szene bietet Neustart / letzten Kontrollpunkt an. */
+  fail() { if (this.finished) return; this.finished = true; this.paused = true; this.cb.onFail(this); }
+  get hasCheckpoint() { return this.checkpoints.some(c => c.on); }
+  /** Nach dem Scheitern am letzten Kontrollpunkt weiterspielen (volle Leben, kurze Unverwundbarkeit; Missionsfortschritt bleibt). */
+  revive() {
+    const p = this.player; this.hp = this.maxHp; this.hitT = C.invulnTime * 2; p.x = this.respawn.x; p.y = this.respawn.y; p.vy = 0; p.knock = 0;
+    this.finished = false; this.paused = false; this.acc = 0; this.last = performance.now(); this.input.consumeJump(); this.cb.onHud(this);
+  }
+  /** Schaden an Heldi – NUR von Gegnern/Gefahren aufgerufen. Danach Unverwundbarkeit (hitT) mit Blinken. */
+  damage(n, fromX) {
+    if (this.hitT > 0 || this.finished) return;
+    const p = this.player; this.hp = Math.max(0, this.hp - n); this.hitT = C.invulnTime; this.score = Math.max(0, this.score - 5);
+    p.knockback(p.x + p.w / 2 < fromX ? -1 : 1);
+    if (this.hp <= 0) this.fail();
+  }
+  /** Zustand für die Zauberanzeige (null = kein Zauber im Level -> HUD zeigt nichts). */
   spellState() {
     if (!this.spell) return null;
     return { spell: this.spell, sand: this.sand, active: this.active.length > 0, remaining: Math.max(0, this.castT), ready: this.sand >= this.spell.cost && !this.active.length };
   }
-  /** Zauber wirken: Kosten abziehen, Effekte (aus der Zauberdefinition) starten. */
   cast() {
     this.sand -= this.spell.cost; this.castT = this.spell.duration;
     this.active = this.spell.effects.map(e => ({ h: EFFECTS[e.type], p: e }));
     this.active.forEach(a => a.h.start && a.h.start(this, a.p));
   }
-  /** Pro Schritt: Multiplikatoren aus aktiven Effekten berechnen, Laufzeit herunterzählen, Effekte beenden. */
   applyEffects(dt) {
     this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1 };
     if (!this.active.length) return;
     this.castT -= dt;
     this.active.forEach(a => { a.h.modify && a.h.modify(this.mods, a.p); a.h.update && a.h.update(this, dt, a.p); });
     if (this.castT <= 0) { this.active.forEach(a => a.h.end && a.h.end(this, a.p)); this.active = []; this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1 }; }
-  }
-  hurt(fromX) {
-    if (this.hitT > 0) return;
-    const p = this.player; this.hitT = 1; p.x = Math.max(0, p.x + (p.x < fromX ? -C.knockback : C.knockback)); this.score = Math.max(0, this.score - 5);
   }
   loop(now, id) {
     if (!this.running || id !== this.loopId) return;
@@ -97,42 +112,45 @@ export class Game {
   update(dt) {
     const p = this.player;
     this.applyEffects(dt);
-    const wantsSpell = this.input.consumeSpell();                       // ohne Zauber im Abenteuer wirkungslos
+    const wantsSpell = this.input.consumeSpell();                       // ohne Zauber im Level wirkungslos
     if (this.spell) {
-      for (const s of this.sandItems) if (!s.got && s.hits(p)) { s.got = true; this.sand += S.sandValue; }
+      for (const s of this.sandItems) if (!s.got && s.hits(p)) { s.got = true; this.sand += SC.sandValue; }
       this.sandItems = this.sandItems.filter(s => !s.got);
       if (wantsSpell && this.sand >= this.spell.cost && !this.active.length) this.cast();
     }
     if (this.input.consumeJump()) p.jump(this.mods);
-    p.update(dt, this.input.direction, this.solids, this.world, this.mods);
+    p.update(dt, this.input.direction, this.solids, this.world, this.mods);   // Wände/Plattformen blockieren nur
     this.hitT = Math.max(0, this.hitT - dt); this.cd = Math.max(0, this.cd - dt);
-    for (const b of this.boggarts) {
-      b.update(dt, this.mods.enemy);
-      if (b.dead || !b.hits(p)) continue;
-      if (p.vy > 0 && p.y + p.h - p.vy * dt <= b.y + 12) { b.dead = true; p.vy = -420; this.score += 20; } else this.hurt(b.x);
+    // Gegner: eigenes Verhalten; Stomp (von oben) verletzt den Gegner, sonst Schaden an Heldi
+    for (const e of this.enemies) {
+      e.update(dt, this);
+      if (e.dead || !e.hits(p)) continue;
+      if (e.stompable && p.vy > 0 && p.y + p.h - p.vy * dt <= e.y + 12) { if (e.hurt(1)) { p.vy = -420; this.score += e.dead ? 30 : 10; } }
+      else if (e.damage > 0) this.damage(e.damage, e.x + e.w / 2);
     }
-    this.boggarts = this.boggarts.filter(b => !b.dead);
-    for (const o of this.obstacles) if (o.hits(p) && p.y + p.h > o.y + 8) this.hurt(o.x + o.w / 2);   // Seitenkontakt
-    for (const c of this.checkpoints) if (!c.on && c.hits(p)) { c.on = true; this.respawn = { x: c.x, y: c.y }; }   // Kontrollpunkt aktivieren
-    if (p.y > this.H + 200) { p.x = this.respawn.x; p.y = this.respawn.y; p.vy = 0; }                               // aus der Welt gefallen
+    this.enemies = this.enemies.filter(e => !e.dead);
+    for (const h of this.hazards) if (h.hits(p)) this.damage(h.damage, h.x + h.w / 2);   // Fallen
+    if (this.finished) return;
+    for (const c of this.checkpoints) if (!c.on && c.hits(p)) { c.on = true; this.respawn = { x: c.x, y: c.y }; }
+    if (p.y > this.H + 200) { p.x = this.respawn.x; p.y = this.respawn.y; p.vy = 0; }   // aus der Welt gefallen
     this.mission.update(this, dt, this.m);
   }
   draw() {
-    const { ctx, player: p, visuals: v } = this, s = this.scale * this.dpr;
+    const { ctx, player: p } = this, s = this.scale * this.dpr, v = this.visuals;
     ctx.setTransform(s, 0, 0, s, 0, 0);
     Assets.drawBg(ctx, v.destination.key, this.viewW, this.viewH, v.destination.color, v.destination.label);
-    // Kamera: horizontal folgt Heldi; vertikal folgt sie nur, wenn die Welt höher als der Bildschirm ist (sonst unten ausgerichtet)
+    // Kamera: horizontal folgt Heldi; vertikal nur, wenn die Welt höher als der Bildschirm ist (sonst unten ausgerichtet)
     const cam = Math.max(0, Math.min(this.world - this.viewW, p.x - this.viewW * 0.35)), H = this.H;
     const camY = H <= this.viewH ? -(this.viewH - H) : Math.max(0, Math.min(H - this.viewH, p.y + p.h / 2 - this.viewH * 0.6));
     ctx.save(); ctx.translate(-cam, -camY);
     ctx.fillStyle = this.groundColor; ctx.fillRect(cam - 10, this.groundY, this.viewW + 20, H - this.groundY + 200);
     this.decorations.forEach(d => d.draw(ctx));
-    ctx.fillStyle = '#8a5a2b'; this.platforms.forEach(pl => ctx.fillRect(pl.x, pl.y, pl.w, pl.h));
+    this.platforms.forEach(pl => { ctx.fillStyle = pl.oneWay ? '#c49a6c' : '#8a5a2b'; ctx.fillRect(pl.x, pl.y, pl.w, pl.h); });
     this.checkpoints.forEach(c => { ctx.globalAlpha = c.on ? 1 : 0.5; c.draw(ctx); ctx.globalAlpha = 1; });
-    this.obstacles.forEach(o => o.draw(ctx)); this.npc.draw(ctx); this.mission.draw(ctx, this, this.m);
-    this.boggarts.forEach(b => b.draw(ctx)); this.sandItems.forEach(s => s.draw(ctx));
-    if (this.hitT > 0) ctx.globalAlpha = 0.4;
-    if (this.active.length) { ctx.shadowColor = this.spell.color; ctx.shadowBlur = 30; }       // Zauber-Aura (Farbe aus der Definition)
+    this.obstacles.forEach(o => o.draw(ctx)); this.hazards.forEach(h => h.draw(ctx)); this.npc.draw(ctx); this.mission.draw(ctx, this, this.m);
+    this.enemies.forEach(e => e.draw(ctx)); this.sandItems.forEach(si => si.draw(ctx));
+    if (this.hitT > 0) ctx.globalAlpha = Math.floor(this.hitT * 10) % 2 ? 0.3 : 1;                // Blinken in der Unverwundbarkeit
+    if (this.active.length) { ctx.shadowColor = this.spell.color; ctx.shadowBlur = 30; }           // Zauber-Aura (Farbe aus der Definition)
     p.draw(ctx); ctx.shadowBlur = 0;
     if (this.active.length) { ctx.font = '22px serif'; ctx.textAlign = 'center'; ctx.fillText(this.spell.icon, p.x + p.w / 2, p.y - 6); ctx.textAlign = 'left'; }
     ctx.restore(); ctx.globalAlpha = 1;

@@ -5,6 +5,7 @@ export const aegyptenLevel = {
   height: 450,
   groundMargin: 60,
   groundColor: "#d9a441",
+  maxHp: 5,
   spell: null,
   mission: { type: "reach", target: "goal", goalKey: "pyramid-gate", goalLabel: "Pyramidentor", icon: "🔺", text: "Erreiche das Tor der Pyramide!" },
   platforms: [
@@ -14,9 +15,9 @@ export const aegyptenLevel = {
     { x: 1800, y: 250, w: 140, h: 14 }
   ],
   obstacles: [
-    { x: 600, y: 350, w: 60, h: 40 },
+    { x: 660, y: 350, w: 60, h: 40 },
     { x: 1000, y: 330, w: 50, h: 60 },
-    { x: 1500, y: 345, w: 60, h: 45 },
+    { x: 1560, y: 345, w: 60, h: 45 },
     { x: 1950, y: 335, w: 50, h: 55 }
   ],
   playerStart: { x: 120, y: 350 },
@@ -24,9 +25,10 @@ export const aegyptenLevel = {
     { key: "explorer", label: "Forscherin", x: 40, y: 326 }
   ],
   enemies: [
-    { range: 250, x: 700, y: 350 },
-    { range: 250, x: 1600, y: 350 }
+    { type: "boggart", range: 250, x: 760, y: 350 },
+    { type: "boggart", range: 250, x: 1660, y: 350 }
   ],
+  hazards: [],
   items: [],
   sand: [],
   goal: { x: 2260, y: 300 },

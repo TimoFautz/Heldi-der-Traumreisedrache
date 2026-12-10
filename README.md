@@ -12,6 +12,12 @@ Statisch: HTML5, CSS3, Vanilla-JS (ES-Module), Canvas. Start: `python3 -m http.s
 
 Ablauf pro Abenteuer (`story.js`): Begrüßung → Hinflug (+Erklärung) → Problem → Level → Abschlussgespräch → Lernfrage → Rückflug → Verabschiedung → Belohnung. `sceneManager.js` zeigt immer nur EINE Szene.
 
+## Gameplay-Systeme (generisch)
+- **Hindernisse/Wände/Plattformen** (`physics.js`): blockieren nur, kein Schaden, kein Rückstoß. Plattform mit `oneWay` ist von unten durchlässig.
+- **Lebenspunkte**: `PLAYER_CONFIG.maxHp` (Level: `maxHp`), 1 s Unverwundbarkeit + Blinken (`invulnTime`). Bei 0 HP: "Mission fehlgeschlagen" → Neustart oder letzter Kontrollpunkt.
+- **Schaden nur von Gefahren**: Gegner (`damage`) und Fallen (`hazards`). Missionsobjekte (Käse, Glocke, Traumsand) sind nie schädlich.
+- **Gegner** (`js/enemies/`): Basisklasse `Enemy` (Position, Physik, HP, Schaden, Blinken), Verhalten in `behave()`. Typen: `boggart`, `bearwolf` (patrouilliert → entdeckt → verfolgt). **Neuer Gegner** = Klasse + eine Zeile `enemyRegistry.register('name', Klasse)` in `enemies/index.js`; Level nutzen ihn per `{ type: 'name', x, y }`, der Editor listet ihn automatisch.
+
 ## Level-Editor (nur Entwickler)
 Hauptmenü → 🛠️ oben rechts → Passwort (`EDITOR_CONFIG.password` in `js/config.js`; reine Client-Sperre). Werkzeug wählen → Karte anklicken (Raster 32 px), Rechtsklick entfernt, ✋ verschiebt, "Level testen", "Level exportieren" (erzeugt `js/levels/<id>.level.js`). Bestehende Level lassen sich über "Abenteuer laden…" bearbeiten.
 Neue Objekttypen: `js/editor/objectTypes.js`. Missionsarten/-felder/-regeln: `js/missions.js` (neuer Typ = ein Objekt). Zauber: `js/spells.js` + `js/effects.js` – erscheinen automatisch im Editor.

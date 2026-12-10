@@ -1,28 +1,21 @@
 /**
- * player.js – Zweck: Heldi. Physik nutzt ausschließlich PLAYER_CONFIG, den festen Zeitschritt dt und
- * die Multiplikatoren `mods` (speed/jump/gravity; Zauber setzen sie, Standard = 1).
+ * player.js – Zweck: Heldi. Bewegung über den gemeinsamen Physikkern (physics.js) mit PLAYER_CONFIG, festem Zeitschritt
+ * und den Zauber-Multiplikatoren `mods` (speed/jump/gravity, Standard 1). Rückstoß nach Gegnerschaden als abklingender Impuls.
  */
 import { Assets } from './assets.js';
+import { stepBody } from './physics.js';
 import { PLAYER_CONFIG as C } from './config.js';
 const NO_MODS = { speed: 1, jump: 1, gravity: 1, enemy: 1 };
 export class Player {
-  constructor(groundY) { this.w = 48; this.h = 40; this.x = 120; this.y = groundY - this.h; this.vy = 0; this.groundY = groundY; this.onGround = true; }
+  constructor(groundY) { this.w = 48; this.h = 40; this.x = 120; this.y = groundY - this.h; this.vy = 0; this.groundY = groundY; this.onGround = true; this.knock = 0; this.blockedX = false; }
   /** Einziger Sprung-Einstieg (Leertaste UND Touch). */
   jump(mods = NO_MODS) { if (this.onGround) { this.vy = -C.jumpForce * mods.jump; this.onGround = false; } }
-  /**
-   * @param {number} dt feste Schrittweite (s) @param {number} dir -1..1 @param {{x,y,w}[]} platforms @param {number} world Weltbreite @param {object} mods
-   * Landung nur beim Fallen, wenn die Füße im letzten Schritt über der Kante waren.
-   */
-  update(dt, dir, platforms, world, mods = NO_MODS) {
-    const prevFeet = this.y + this.h;
-    this.x = Math.max(0, Math.min(world - this.w, this.x + dir * C.moveSpeed * mods.speed * dt));
-    this.vy = Math.min(this.vy + C.gravity * mods.gravity * dt, C.maxFallSpeed); this.y += this.vy * dt; this.onGround = false;
-    if (this.y + this.h >= this.groundY) { this.y = this.groundY - this.h; this.vy = 0; this.onGround = true; }
-    for (const p of platforms) {
-      if (this.vy >= 0 && prevFeet <= p.y && this.y + this.h >= p.y && this.x + this.w > p.x && this.x < p.x + p.w) {
-        this.y = p.y - this.h; this.vy = 0; this.onGround = true;
-      }
-    }
+  /** Rückstoß-Impuls (dir = -1 links, 1 rechts); nur nach Schaden durch Gegner/Gefahren. */
+  knockback(dir) { this.knock = dir * C.knockbackSpeed; }
+  /** @param {number} dt feste Schrittweite (s) @param {number} dir -1..1 @param {object[]} solids feste Objekte @param {number} world Weltbreite @param {object} mods */
+  update(dt, dir, solids, world, mods = NO_MODS) {
+    this.knock *= Math.max(0, 1 - dt * 10);
+    stepBody(this, dt, dir * C.moveSpeed * mods.speed + this.knock, solids, this.groundY, world, C.gravity * mods.gravity, C.maxFallSpeed);
   }
   draw(ctx) { Assets.draw(ctx, 'heldi', this.x, this.y, this.w, this.h); }
 }

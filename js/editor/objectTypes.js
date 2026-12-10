@@ -6,16 +6,24 @@
  *  w,h               Standardgröße (px); resizable: Größe im Eigenschaftenfenster änderbar (wird exportiert)
  *  anchor            'tl' = Rasterzelle links oben, 'bl' = unten links in der Zelle (Objekte stehen auf der Zelle)
  *  extra             weitere Eigenschaften { key, label, type, def }; key 'type' bei Items wird als Exportfeld `type` geschrieben
+ *  size              optional Funktion o => {w,h} (Größe hängt von Eigenschaften ab, z. B. Gegnertyp)
  *  solid             true = andere Objekte dürfen nicht darin liegen (Warnung)
  */
+import { enemyRegistry } from '../enemies/index.js';
+
 export const OBJECT_TYPES = {
-  platform:    { label: 'Plattform', icon: '▬', color: '#8a5a2b', collection: 'platforms', w: 128, h: 32, anchor: 'tl', resizable: true, solid: true },
+  platform:    { label: 'Plattform', icon: '▬', color: '#8a5a2b', collection: 'platforms', w: 128, h: 32, anchor: 'tl', resizable: true, solid: true,
+                 extra: [{ key: 'oneWay', label: 'Von unten durchlässig', type: 'checkbox', def: false, omitDefault: true }] },   // sonst: Wand-Verhalten
   obstacle:    { label: 'Hindernis', icon: '📦', color: '#8d6e63', collection: 'obstacles', w: 50, h: 40, anchor: 'bl', resizable: true, solid: true },
   playerStart: { label: 'Spielerstart', icon: '🐉', color: '#4cd964', collection: 'playerStart', single: true, w: 48, h: 40, anchor: 'bl' },
   npc:         { label: 'Händler', icon: '🧑', color: '#c78a4b', collection: 'npcs', w: 50, h: 64, anchor: 'bl',
                  extra: [{ key: 'key', label: 'Asset-Key', type: 'text', def: 'merchant' }, { key: 'label', label: 'Name', type: 'text', def: 'Händler' }] },
-  enemy:       { label: 'Boggart', icon: '👺', color: '#c0392b', collection: 'enemies', w: 40, h: 40, anchor: 'bl',
-                 extra: [{ key: 'range', label: 'Patrouille (px)', type: 'number', def: 192 }] },
+  enemy:       { label: 'Gegner', icon: '👺', color: '#c0392b', collection: 'enemies', w: 40, h: 40, anchor: 'bl',
+                 size: o => { const d = enemyRegistry.defaults(o.enemyType); return { w: d.w, h: d.h }; },   // Größe je Gegnertyp (Register)
+                 extra: [{ key: 'enemyType', exportAs: 'type', label: 'Gegnertyp', type: 'select', options: () => enemyRegistry.list(), def: 'boggart' },
+                         { key: 'range', label: 'Patrouille (px)', type: 'number', def: 192 }] },
+  hazard:      { label: 'Falle (Schaden)', icon: '⚠️', color: '#ff7043', collection: 'hazards', w: 48, h: 24, anchor: 'bl', resizable: true,
+                 extra: [{ key: 'damage', label: 'Schaden', type: 'number', def: 1 }] },
   item:        { label: 'Sammelobjekt', icon: '🧀', color: '#ffd93b', collection: 'items', w: 34, h: 34, anchor: 'bl',
                  extra: [{ key: 'itemType', exportAs: 'type', label: 'Typ', type: 'text', def: null }] },   // def null = Objekttyp der Mission
   sand:        { label: 'Traumsand', icon: '✨', color: '#b388ff', collection: 'sand', w: 24, h: 24, anchor: 'bl' },
@@ -25,3 +33,6 @@ export const OBJECT_TYPES = {
   decoration:  { label: 'Dekoration', icon: '🌳', color: '#81c784', collection: 'decorations', w: 64, h: 64, anchor: 'bl', resizable: true,
                  extra: [{ key: 'key', label: 'Asset-Key', type: 'text', def: 'deco' }] }
 };
+
+/** Größe eines platzierten Objekts (px): Typ-Funktion, eigene w/h bei resizable, sonst Typ-Standard. */
+export const sizeOf = o => { const T = OBJECT_TYPES[o.type]; return T.size ? T.size(o) : T.resizable ? { w: o.w, h: o.h } : { w: T.w, h: T.h }; };

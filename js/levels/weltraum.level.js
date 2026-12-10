@@ -5,6 +5,7 @@ export const weltraumLevel = {
   height: 450,
   groundMargin: 60,
   groundColor: "#4b3f8f",
+  maxHp: 5,
   spell: null,
   mission: { type: "collect", item: "rocketpart", itemLabel: "Raketenteile", itemColor: "#b0bec5", amount: 5, returnToNpc: true, icon: "🚀", returnText: "Bring die Teile zur Astronautin!" },
   platforms: [
@@ -19,11 +20,12 @@ export const weltraumLevel = {
     { key: "astronaut", label: "Astronautin", x: 40, y: 326 }
   ],
   enemies: [
-    { range: 300, x: 700, y: 350 },
-    { range: 250, x: 1000, y: 350 },
-    { range: 250, x: 1500, y: 350 },
-    { range: 250, x: 2000, y: 350 }
+    { type: "boggart", range: 300, x: 700, y: 350 },
+    { type: "boggart", range: 250, x: 1000, y: 350 },
+    { type: "boggart", range: 250, x: 1500, y: 350 },
+    { type: "boggart", range: 250, x: 2000, y: 350 }
   ],
+  hazards: [],
   items: [
     { type: "rocketpart", x: 470, y: 246 },
     { type: "rocketpart", x: 850, y: 196 },

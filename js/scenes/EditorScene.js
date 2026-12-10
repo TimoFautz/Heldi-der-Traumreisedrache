@@ -6,7 +6,7 @@
  * Rechtsklick entfernt. Rechts: Level-, Missions- und Objekt-Eigenschaften und Warnungen.
  */
 import { Scene } from './Scene.js';
-import { OBJECT_TYPES as T } from '../editor/objectTypes.js';
+import { OBJECT_TYPES as T, sizeOf } from '../editor/objectTypes.js';
 import { newModel, makeObject, modelFromAdventure, exportJs, defaultMission, groundYOf } from '../editor/levelModel.js';
 import { checkLevel } from '../editor/checks.js';
 import { MISSIONS } from '../missions.js';
@@ -14,7 +14,10 @@ import { SPELLS } from '../spells.js';
 import { ADVENTURES } from '../adventures/index.js';
 import { EDITOR_CONFIG as E } from '../config.js';
 
-const box = o => ({ x: o.x, y: o.y, w: T[o.type].resizable ? o.w : T[o.type].w, h: T[o.type].resizable ? o.h : T[o.type].h });
+const box = o => ({ x: o.x, y: o.y, ...sizeOf(o) });
+/** Eingabefeld passend zum Feldtyp (text/number/checkbox/select; options darf eine Funktion sein). */
+const inputFor = (f, v) => f.type === 'select' ? `<select data-p="${f.key}">${(typeof f.options === 'function' ? f.options() : f.options).map(o => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('')}</select>`
+  : f.type === 'checkbox' ? `<input type="checkbox" data-p="${f.key}" ${v ? 'checked' : ''}>` : `<input type="${f.type}" data-p="${f.key}" value="${v}">`;
 const field = (label, input) => `<label class="ed-f"><span>${label}</span>${input}</label>`;
 
 export class EditorScene extends Scene {
@@ -47,6 +50,7 @@ export class EditorScene extends Scene {
       q('.ed-set').innerHTML = `<h3>Level</h3>${field('ID (Dateiname)', `<input class="i-id" value="${m.id}">`)}
         ${field('Breite (px)', `<input type="number" class="i-w" step="${G}" value="${m.width}">`)}${field('Höhe (px)', `<input type="number" class="i-h" step="${G}" value="${m.height}">`)}
         ${field('Bodenfarbe', `<input type="color" class="i-gc" value="${m.groundColor}">`)}
+        ${field('Lebenspunkte (HP)', `<input type="number" class="i-hp" min="1" max="10" value="${m.maxHp}">`)}
         ${field('Zauber', `<select class="i-spell"><option value="">Kein Zauber</option>${Object.values(SPELLS).map(s => `<option value="${s.id}" ${m.spell === s.id ? 'selected' : ''}>${s.icon} ${s.name}</option>`).join('')}</select>`)}
         <h3>Mission</h3>${field('Missionsart', `<select class="i-mt">${Object.entries(MISSIONS).map(([k, v]) => `<option value="${k}" ${k === m.mission.type ? 'selected' : ''}>${v.label || k}</option>`).join('')}</select>`)}
         ${M.fields.map(f => field(f.label, f.type === 'select' ? `<select data-m="${f.key}">${f.options.map(o => `<option ${m.mission[f.key] === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`
@@ -54,6 +58,7 @@ export class EditorScene extends Scene {
       const on = (s, fn) => q(s).onchange = fn;
       on('.i-id', e => { m.id = e.target.value.trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'level'; this.update(); });
       on('.i-w', e => { m.width = Math.max(640, +e.target.value || 640); this.update(true); }); on('.i-h', e => { m.height = Math.max(450, +e.target.value || 450); this.update(true); });
+      on('.i-hp', e => { m.maxHp = Math.max(1, Math.min(10, +e.target.value || 5)); this.update(); });
       on('.i-gc', e => { m.groundColor = e.target.value; this.update(); });
       on('.i-spell', e => { m.spell = e.target.value || null; this.update(); });
       on('.i-mt', e => { m.mission = defaultMission(e.target.value); renderSettings(); this.update(); });
@@ -66,8 +71,8 @@ export class EditorScene extends Scene {
       if (!o) { p.innerHTML = '<h3>Objekt</h3><small>Nichts ausgewählt.</small>'; return; }
       const t = T[o.type], num = k => field(k, `<input type="number" data-p="${k}" value="${o[k]}">`);
       p.innerHTML = `<h3>${t.icon} ${t.label}</h3>${num('x')}${num('y')}${t.resizable ? num('w') + num('h') : ''}
-        ${(t.extra || []).map(f => field(f.label, `<input type="${f.type}" data-p="${f.key}" value="${o[f.key]}">`)).join('')}<button class="b-del secondary">Löschen</button>`;
-      p.querySelectorAll('[data-p]').forEach(i => i.onchange = () => { o[i.dataset.p] = i.type === 'number' ? +i.value : i.value; this.update(); });
+        ${(t.extra || []).map(f => field(f.label, inputFor(f, o[f.key]))).join('')}<button class="b-del secondary">Löschen</button>`;
+      p.querySelectorAll('[data-p]').forEach(i => i.onchange = () => { o[i.dataset.p] = i.type === 'number' ? +i.value : i.type === 'checkbox' ? i.checked : i.value; this.update(); });
       p.querySelector('.b-del').onclick = () => { this.remove(o); };
     };
     this.renderSettings = renderSettings; this.renderProps = renderProps;
@@ -93,13 +98,13 @@ export class EditorScene extends Scene {
     cv.onmousedown = e => {
       if (e.button !== 0) return; const p = pos(e), snap = v => Math.floor(v / G) * G;
       if (this.tool === 'select') { this.sel = hit(p) || null; if (this.sel) this.drag = { dx: p.x - this.sel.x, dy: p.y - this.sel.y }; renderProps(); return this.update(); }
-      const t = T[this.tool], gx = snap(p.x), gy = snap(p.y), b = t.resizable ? { w: t.w, h: t.h } : t;
-      const o = makeObject(this.model, this.tool, gx, t.anchor === 'tl' ? gy : gy + G - b.h);
+      const t = T[this.tool], gx = snap(p.x), gy = snap(p.y), o = makeObject(this.model, this.tool, gx, gy);
+      if (t.anchor !== 'tl') o.y = gy + G - sizeOf(o).h;                   // Objekt steht unten auf der Rasterzelle
       if (t.single) this.model.objects = this.model.objects.filter(x => x.type !== this.tool);
       this.model.objects.push(o); this.sel = o; renderProps(); this.update();
     };
     cv.onmousemove = e => { const p = pos(e); q('.ed-status').textContent = `x ${Math.round(p.x)} · y ${Math.round(p.y)} · Zelle ${Math.floor(p.x / G)}/${Math.floor(p.y / G)}`;
-      if (!this.drag || !this.sel) return; const t = T[this.sel.type], h = t.resizable ? this.sel.h : t.h;
+      if (!this.drag || !this.sel) return; const t = T[this.sel.type], h = sizeOf(this.sel).h;
       this.sel.x = Math.round((p.x - this.drag.dx) / G) * G; this.sel.y = t.anchor === 'tl' ? Math.round((p.y - this.drag.dy) / G) * G : Math.round((p.y - this.drag.dy + h) / G) * G - h; renderProps(); this.update(); };
     window.addEventListener('mouseup', this.onUp = () => { this.drag = null; });
     // ---- Kopfzeile
