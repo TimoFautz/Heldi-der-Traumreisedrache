@@ -1,27 +1,29 @@
 /**
- * QuestionScene.js – Zweck: GENERISCHE Lernfrage aus step.question
- * { question, answers[], correctAnswer (Index), explanation?, shuffle? }. Antworten werden gemischt
- * (außer shuffle:false). Falsche Antworten werden gesperrt; ctx.data.correct = beim ersten Versuch richtig.
+ * QuestionScene.js – Zweck: GENERISCHE Lernszene. Liest ein Lernereignis aus der Story (step.event = { phase, type, … })
+ * und lässt den passenden Aufgabentyp aus dem Register (tasks/) laufen. Keine Aufgabe, kein Ort ist hier fest verdrahtet.
+ * Optional im Ereignis: title (Überschrift), say (Heldi spricht die Aufgabe an), speaker (Standard "Heldi").
+ * Ergebnis wird in ctx.data.learning gesammelt: [{ type, firstTry, attempts }] (Belohnung in main.js).
  */
 import { Scene } from './Scene.js';
+import { Assets } from '../assets.js';
+import { taskRegistry } from '../tasks/index.js';
+import { portraitKey } from '../story.js';
+
 export class QuestionScene extends Scene {
-  build(el) { el.innerHTML = `<div class="screen"><h2>Rätsel</h2><p class="question"></p><div class="answers"></div><p class="feedback"></p></div>`; }
-  start() {
-    const Q = this.step.question, q = s => this.el.querySelector(s); let mistake = false;
-    let list = Q.answers.map((text, i) => ({ text, ok: i === Q.correctAnswer }));
-    if (Q.shuffle !== false) list = list.map(a => [Math.random(), a]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
-    q('.question').textContent = Q.question;
-    list.forEach(a => {
-      const b = document.createElement('button'); b.textContent = a.text;
-      b.onclick = () => {
-        if (a.ok) {
-          this.ctx.data.correct = !mistake; q('.feedback').textContent = Q.explanation || '🎉 Richtig!';
-          this.el.querySelectorAll('button').forEach(x => x.disabled = true);
-          this.timer = setTimeout(() => this.finish(), Q.explanation ? 2200 : 1100);
-        } else { mistake = true; b.disabled = true; q('.feedback').textContent = 'Fast! Probier es nochmal.'; }
-      };
-      q('.answers').appendChild(b);
-    });
+  build(el) {
+    el.innerHTML = `<div class="screen task"><h2 class="t-title"></h2><div class="t-say hidden"><canvas width="72" height="72"></canvas><p></p></div><div class="t-body"></div><p class="feedback"></p></div>`;
   }
-  async exit() { clearTimeout(this.timer); await super.exit(); }
+  start() {
+    const ev = this.step.event, q = s => this.el.querySelector(s), Cls = taskRegistry.get(ev.type);
+    q('.t-title').textContent = ev.title || (ev.phase === 'beforeFlight' ? 'Reise-Rätsel' : 'Rätsel');
+    if (ev.say) {                                              // Heldi (oder anderer Sprecher) stellt die Aufgabe vor
+      const key = portraitKey(this.ctx.adventure, ev.speaker || 'Heldi'), c = q('.t-say canvas');
+      q('.t-say').classList.remove('hidden'); q('.t-say p').textContent = ev.say; if (key) Assets.draw(c.getContext('2d'), key, 4, 4, 64, 64);
+    }
+    const fb = q('.feedback');
+    this.task = new Cls(ev, this.ctx);
+    this.task.mount({ body: q('.t-body'), feedback: (text, kind) => { fb.textContent = text; fb.className = 'feedback ' + (kind || ''); } },
+      res => { this.ctx.data.learning.push({ type: ev.type, firstTry: res.firstTry, attempts: res.attempts }); this.finish(res); });
+  }
+  async exit() { if (this.task) this.task.destroy(); await super.exit(); }
 }

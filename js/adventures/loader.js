@@ -6,6 +6,8 @@ import { Assets } from '../assets.js';
 import { MISSIONS, PLANNED } from '../missions.js';
 import { SPELLS } from '../spells.js';
 import { enemyRegistry } from '../enemies/index.js';
+import { taskRegistry } from '../tasks/index.js';
+import { PHASES } from '../story.js';
 
 const BUILTIN_SPEAKERS = ['Heldi', 'Jonah', 'Boggart', 'Erzähler'];
 const COLLECTION = { playerStart: lv => lv.playerStart, npc: lv => lv.npcs && lv.npcs[0], goal: lv => lv.goal, chaser: lv => lv.chaser };
@@ -23,12 +25,18 @@ export function validateAdventure(a) {
     const known = new Set([...BUILTIN_SPEAKERS, ...Object.keys(s.characters || {})]);
     [...(s.introDialogue || []), ...(s.flightDialogue || []), ...(s.problemDialogue || []), ...(s.resolutionDialogue || []), ...(s.goodbyeDialogue || [])]
       .forEach(l => { if (!known.has(l.speaker)) warn.push(`Sprecher "${l.speaker}" steht nicht unter story.characters (kein Porträt)`); });
-    const q = s.question;
-    if (!q || !q.question || !Array.isArray(q.answers) || q.answers.length < 2 || !(q.correctAnswer in q.answers)) err.push('story.question: question, answers (>=2) und gültiger correctAnswer-Index nötig');
-    else if (q.kind !== 'calculation') {   // Die Frage muss aus der Geschichte ableitbar sein
-      const all = [...(s.introDialogue || []), ...(s.flightDialogue || []), ...(s.problemDialogue || []), ...(s.resolutionDialogue || [])].map(l => l.text).join(' ').toLowerCase();
-      if (!all.includes(String(q.answers[q.correctAnswer]).toLowerCase())) warn.push('Die richtige Antwort kommt in keinem Dialog vor – Frage ist evtl. nicht aus der Geschichte ableitbar');
-    }
+    // Lernaufgaben: jede muss einen registrierten Typ haben, gültige Daten und aus der Geschichte ableitbar sein
+    const evs = s.learningEvents, all = [s.introDialogue, s.flightDialogue, s.problemDialogue, s.resolutionDialogue, s.goodbyeDialogue, s.returnFlight && s.returnFlight.dialogue]
+      .flatMap(d => d || []).map(l => l.text).join(' ').toLowerCase();
+    if (!Array.isArray(evs) || !evs.length) warn.push('story.learningEvents fehlt oder ist leer (keine Lernaufgaben)');
+    else evs.forEach((ev, i) => {
+      const n = `learningEvents[${i}]`, Cls = taskRegistry.get(ev.type);
+      if (ev.phase && !PHASES.includes(ev.phase)) err.push(`${n}: unbekannte phase "${ev.phase}" (erlaubt: ${PHASES.join(', ')})`);
+      if (!Cls) { err.push(`${n}: unbekannter Aufgabentyp "${ev.type}" (registriert: ${taskRegistry.list().join(', ')})`); return; }
+      const e = Cls.validate(ev); if (e) { err.push(`${n} (${ev.type}): ${e}`); return; }
+      const at = Cls.answerText(ev);
+      if (at && !all.includes(String(at).toLowerCase())) warn.push(`${n}: Die Antwort "${at}" kommt in keinem Dialog vor – Aufgabe evtl. nicht aus der Geschichte ableitbar`);
+    });
   }
   // ---- Level
   if (!lv || !Array.isArray(lv.platforms) || !(lv.width > 0) || !(lv.height > 0)) err.push('level: width, height und platforms[] fehlen (Datei mit dem Editor erzeugen)');

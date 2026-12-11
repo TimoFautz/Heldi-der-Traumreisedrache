@@ -22,7 +22,7 @@ export const parisStory = {
   ],
   flightDialogue: [
     say("Heldi", "Der Eiffelturm steht in Paris."),
-    say("Heldi", "Paris ist die Hauptstadt von Frankreich. Dort isst man besonders gern Käse.")
+    say("Heldi", "Paris ist die Hauptstadt von Frankreich.")
   ],
   problemDialogue: [
     say("Käsehändler", "Hilfe! Mein Käse wurde gestohlen!"),
@@ -36,7 +36,14 @@ export const parisStory = {
     say("Käsehändler", "Den Rest dürft ihr behalten."),
     say("Käsehändler", "Weißt du, wie viele Käse übrig bleiben?")
   ],
-  question: { kind: "calculation", question: "Ihr habt 5 Käse gefunden. Der Händler braucht 3 Käse zurück. Wie viele Käse bleiben übrig?", answers: ["1", "2", "3"], correctAnswer: 1, explanation: "Genau! 5 − 3 = 2. Es bleiben 2 Käse übrig." },
+  // Lernaufgaben (jeweils mit der Geschichte verbunden): Reise-Aufgabe vor dem Flug, Rechenaufgabe nach dem Gespräch mit dem Händler
+  learningEvents: [
+    { phase: "beforeFlight", type: "mapClick", title: "Reise-Rätsel", say: "Kannst du Frankreich finden?",
+      prompt: "Tippe auf Frankreich.", map: "europe", target: "france", explanation: "Genau! Das ist Frankreich. Dort liegt Paris." },
+    { phase: "afterGameplay", type: "numberInput", title: "Käse-Rechnen", say: "Wie viele Käse bleiben übrig?",
+      prompt: "Der Händler braucht 3 Käse. Ihr habt 5 gefunden. Wie viele bleiben übrig?",
+      facts: [{ label: "Gefunden", value: 5 }, { label: "Benötigt", value: 3 }], answer: 2, explanation: "Genau! 5 − 3 = 2. Es bleiben 2 Käse übrig." }
+  ],
   returnFlight: { dialogue: [
     say("Heldi", "Jetzt geht es zurück nach Hause.")
   ] },

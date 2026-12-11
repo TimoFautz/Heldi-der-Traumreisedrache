@@ -36,7 +36,9 @@ export const londonStory = {
     say("Aufseher", "Die Glocke ist wieder da! Vielen Dank, ihr zwei."),
     say("Jonah", "Gern geschehen.")
   ],
-  question: { question: "In welcher Stadt steht Big Ben?", answers: ["London", "Paris", "Rom"], correctAnswer: 0, explanation: "Genau! Heldi hat gesagt: Big Ben steht in London." },
+  learningEvents: [
+    { phase: "afterGameplay", type: "multipleChoice", question: "In welcher Stadt steht Big Ben?", answers: ["London", "Paris", "Rom"], correctAnswer: 0, explanation: "Genau! Heldi hat gesagt: Big Ben steht in London." }
+  ],
   returnFlight: { dialogue: [
     say("Heldi", "Jetzt fliegen wir wieder nach Hause.")
   ] },

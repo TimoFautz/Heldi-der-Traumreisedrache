@@ -10,7 +10,16 @@ Statisch: HTML5, CSS3, Vanilla-JS (ES-Module), Canvas. Start: `python3 -m http.s
 
 **Neues Abenteuer:** 1. Story-Datei anlegen · 2. Level im Editor bauen, exportieren, als `.level.js` speichern · 3. beide in `js/adventures/index.js` importieren und in `ADVENTURE_LIST` eintragen. Die Konsole meldet Fehler/Warnungen (fehlende Felder, Lernfrage nicht aus der Geschichte ableitbar, Level ohne Händler/Ziel …).
 
-Ablauf pro Abenteuer (`story.js`): Begrüßung → Hinflug (+Erklärung) → Problem → Level → Abschlussgespräch → Lernfrage → Rückflug → Verabschiedung → Belohnung. `sceneManager.js` zeigt immer nur EINE Szene.
+Ablauf pro Abenteuer (`story.js`): Begrüßung → [Reise-Aufgabe] → Flug (+Erklärung) → Problem → Level → Abschluss → [Lernfragen] → Rückflug → Verabschiedung → Belohnung.
+
+## Lernaufgaben (modular, `js/tasks/`)
+In der Story: `learningEvents: [{ phase, type, … }]` – beliebig viele. `phase`: `beforeFlight` · `afterFlight` · `afterProblem` · `afterGameplay` (Standard) · `afterReturn`. Optional je Ereignis: `title`, `say` (Heldi stellt die Aufgabe vor).
+| type | Daten | Besonderheit |
+|---|---|---|
+| `multipleChoice` | `question`, `answers[]`, `correctAnswer` (Index), `explanation?` | Antworten gemischt, grün/rot-Feedback |
+| `numberInput` | `prompt`, `facts[{label,value}]`, `answer` | Kind tippt selbst (Zahlenfeld/Tastatur), keine Hinweise |
+| `mapClick` | `prompt`, `map: 'europe'`, `target: 'france'` | vereinfachte Karte (`tasks/maps.js`) |
+**Neuer Typ** (Bild anklicken, Drag & Drop, Sortieren, Zuordnen …): Klasse von `Task` ableiten (`validate`, `answerText`, `mount`, `destroy`) und in `tasks/index.js` mit `register('name', Klasse)` anmelden. Die Prüfung beim Laden meldet unbekannte Typen/Phasen, ungültige Daten und Aufgaben, deren Antwort in keinem Dialog vorkommt (nicht aus der Geschichte ableitbar). Belohnung: Sterne/Punkte nach Anteil der beim 1. Versuch richtigen Aufgaben. `sceneManager.js` zeigt immer nur EINE Szene.
 
 ## Gameplay-Systeme (generisch)
 - **Hindernisse/Wände/Plattformen** (`physics.js`): blockieren nur, kein Schaden, kein Rückstoß. Plattform mit `oneWay` ist von unten durchlässig.

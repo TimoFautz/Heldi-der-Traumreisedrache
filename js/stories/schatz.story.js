@@ -28,8 +28,10 @@ export const schatzStory = {
     say('Erzähler', 'Heldi und Jonah öffnen die alte Schatzkiste. Sie glitzert im Wasserlicht!'),
     say('Jonah', 'Wir haben den Schatz gefunden!')
   ],
-  question: { question: 'Was braucht Heldi, um unter Wasser zu tauchen?', answers: ['Wasserdrachen-Zauber', 'Einen Regenschirm', 'Eine Taschenlampe'], correctAnswer: 0,
-              explanation: 'Genau! Mit dem Wasserdrachen-Zauber kann Heldi unter Wasser atmen und tauchen.' },
+  learningEvents: [
+    { phase: 'afterGameplay', type: 'multipleChoice', question: 'Was braucht Heldi, um unter Wasser zu tauchen?', answers: ['Wasserdrachen-Zauber', 'Einen Regenschirm', 'Eine Taschenlampe'], correctAnswer: 0,
+      explanation: 'Genau! Mit dem Wasserdrachen-Zauber kann Heldi unter Wasser atmen und tauchen.' }
+  ],
   returnFlight: { dialogue: [say('Heldi', 'Zeit, nach Hause zu fliegen.')] },
   goodbyeDialogue: [say('Heldi', 'Gute Nacht Jonah.'), say('Jonah', 'Gute Nacht Heldi.')]
 };

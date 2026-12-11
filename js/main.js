@@ -27,11 +27,12 @@ const manager = new SceneManager(document.getElementById('scene-root'));
 /** Spielt ein Abenteuer: jede Szene wird vollständig abgeschlossen, bevor die nächste existiert. */
 async function playAdventure(adventure) {
   await prepareAdventure(adventure);                 // Grafiken des Abenteuers anmelden/laden (nicht sichtbar)
-  const data = { score: 0, correct: false, stars: 0 };
+  const data = { score: 0, learning: [], stars: 0 };          // learning: Ergebnisse aller Lernaufgaben dieses Abenteuers
   const commit = () => {                             // Fortschritt speichern (aus der RewardScene aufgerufen)
-    data.stars = 3 + (data.correct ? 3 : 0); data.score += data.correct ? 50 : 0;
+    const total = data.learning.length, right = data.learning.filter(l => l.firstTry).length;   // richtig beim 1. Versuch
+    data.stars = 3 + (total ? Math.round(3 * right / total) : 0); data.score += 50 * right;
     save.stars += data.stars; save.score += data.score;
-    save.learning.total++; if (data.correct) save.learning.correct++;
+    save.learning.total += total; save.learning.correct += right;
     save.unlockedLevel = Math.max(save.unlockedLevel, Math.min(ADVENTURES.length, ADVENTURES.indexOf(adventure) + 2));
     Storage.save(save); return data;
   };

@@ -8,7 +8,7 @@
  * Optional pro Zeile: add:[actor('boggart',.45,.5,{vx:.5})] = zusätzliche Figur nur in dieser Zeile;
  *                     actors:[actor('jonah',.22,.5)]        = Bühne komplett ersetzen.
  * Sprecher außer Heldi/Jonah/Boggart/Erzähler stehen unter `characters` (stage:'destination' = steht am Zielort auf der Bühne).
- * Die Lernfrage MUSS aus den Texten ableitbar sein (richtige Antwort kommt vor; Rechenaufgabe: kind:'calculation').
+ * Jede Lernaufgabe MUSS aus den Texten ableitbar sein (die Antwort kommt in den Dialogen vor). Neue Aufgabentypen: js/tasks/.
  */
 import { say } from './helpers.js';
 export const templateStory = {
@@ -22,8 +22,12 @@ export const templateStory = {
   introDialogue: [say('Heldi', '…'), say('Jonah', '…')],             // 1 Begrüßung (Kinderzimmer)
   flightDialogue: [say('Heldi', '…')],                               // 2 Hinflug (Wissen für die Lernfrage!)
   problemDialogue: [say('Händler', '…')],                            // 3 Problem
-  resolutionDialogue: [say('Händler', '…'), say('Jonah', '…')],     // 5 Abschlussgespräch (4 = Level, siehe .level.js)
-  question: { question: '…?', answers: ['richtig', 'falsch', 'falsch'], correctAnswer: 0, explanation: 'Genau! …' },   // 6
+  resolutionDialogue: [say('Händler', '…'), say('Jonah', '…')],     // 5 Abschlussgespräch (Level = .level.js)
+  learningEvents: [                                                  // Lernaufgaben (beliebig viele, mit der Geschichte verbunden!)
+    // phase: beforeFlight | afterFlight | afterProblem | afterGameplay (Standard) | afterReturn
+    // type: multipleChoice { question, answers[], correctAnswer }  ·  numberInput { prompt, facts[], answer }  ·  mapClick { prompt, map, target }
+    { phase: 'afterGameplay', type: 'multipleChoice', question: '…?', answers: ['richtig', 'falsch', 'falsch'], correctAnswer: 0, explanation: 'Genau! …' }
+  ],
   returnFlight: { dialogue: [say('Heldi', '…')] },                   // 7 Rückflug
   goodbyeDialogue: [say('Heldi', 'Gute Nacht Jonah.'), say('Jonah', 'Gute Nacht Heldi.')]   // 8 Verabschiedung
 };

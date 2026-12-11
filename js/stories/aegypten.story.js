@@ -33,7 +33,9 @@ export const aegyptenStory = {
     say("Forscherin", "Das Tor ist offen! Vielen Dank, ihr zwei."),
     say("Jonah", "Gern geschehen.")
   ],
-  question: { question: "Wie heißt der große Fluss in Ägypten?", answers: ["Nil", "Rhein", "Donau"], correctAnswer: 0, explanation: "Genau! Heldi hat gesagt: Ägypten liegt am Fluss Nil." },
+  learningEvents: [
+    { phase: "afterGameplay", type: "multipleChoice", question: "Wie heißt der große Fluss in Ägypten?", answers: ["Nil", "Rhein", "Donau"], correctAnswer: 0, explanation: "Genau! Heldi hat gesagt: Ägypten liegt am Fluss Nil." }
+  ],
   returnFlight: { dialogue: [
     say("Heldi", "Jetzt fliegen wir heim.")
   ] },

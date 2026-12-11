@@ -33,7 +33,9 @@ export const weltraumStory = {
     say("Astronautin", "Jetzt kann meine Rakete wieder fliegen. Danke!"),
     say("Jonah", "Gern geschehen.")
   ],
-  question: { question: "Wie heißt der Planet, auf dem wir wohnen?", answers: ["Erde", "Mars", "Venus"], correctAnswer: 0, explanation: "Genau! Heldi hat gesagt: Auf der Erde wohnen wir." },
+  learningEvents: [
+    { phase: "afterGameplay", type: "multipleChoice", question: "Wie heißt der Planet, auf dem wir wohnen?", answers: ["Erde", "Mars", "Venus"], correctAnswer: 0, explanation: "Genau! Heldi hat gesagt: Auf der Erde wohnen wir." }
+  ],
   returnFlight: { dialogue: [
     say("Heldi", "Wir fliegen zurück zur Erde.")
   ] },
