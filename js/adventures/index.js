@@ -12,12 +12,15 @@ import { aegyptenStory } from '../stories/aegypten.story.js';
 import { aegyptenLevel } from '../levels/aegypten.level.js';
 import { weltraumStory } from '../stories/weltraum.story.js';
 import { weltraumLevel } from '../levels/weltraum.level.js';
+import { schatzStory } from '../stories/schatz.story.js';
+import { schatzLevel } from '../levels/schatz.level.js';
 
 export const ADVENTURE_LIST = [
   { id: 'paris',    story: parisStory,    level: parisLevel },
   { id: 'london',   story: londonStory,   level: londonLevel },
   { id: 'aegypten', story: aegyptenStory, level: aegyptenLevel },
-  { id: 'weltraum', story: weltraumStory, level: weltraumLevel }
+  { id: 'weltraum', story: weltraumStory, level: weltraumLevel },
+  { id: 'schatz',   story: schatzStory,   level: schatzLevel, alwaysOpen: true }   // Technik-Demo (Wasser, Kamera): immer wählbar
 ];
 /** Laufzeit-Abenteuer: { id, title, story, level } */
-export const ADVENTURES = ADVENTURE_LIST.map(e => ({ id: e.id, title: e.story.title, story: e.story, level: e.level })).filter(validateAdventure);
+export const ADVENTURES = ADVENTURE_LIST.map(e => ({ id: e.id, title: e.story.title, story: e.story, level: e.level, alwaysOpen: !!e.alwaysOpen })).filter(validateAdventure);

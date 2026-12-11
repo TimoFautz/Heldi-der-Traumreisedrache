@@ -27,7 +27,7 @@ export class MainMenuScene extends Scene {
     if (Assets.images.logo) q('.logo-box').innerHTML = `<img class="logo" src="${Assets.images.logo.src}" alt="Heldi">`;
     q('.stats').textContent = `⭐ ${save.stars} · Punkte ${save.score} · Aufgaben richtig ${save.learning.correct}/${save.learning.total}`;
     ADVENTURES.forEach((l, idx) => {
-      const b = document.createElement('button'); b.textContent = l.title; b.disabled = idx + 1 > save.unlockedLevel;
+      const b = document.createElement('button'); b.textContent = l.title; b.disabled = idx + 1 > save.unlockedLevel && !l.alwaysOpen;
       b.onclick = () => { const p = Input_wants(input) ? sensors.enable() : Promise.resolve(); p.then(() => this.finish(l)); };
       q('.levels').appendChild(b);
     });

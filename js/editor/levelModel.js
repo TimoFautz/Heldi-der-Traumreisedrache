@@ -28,6 +28,7 @@ export function modelFromAdventure(adv) {
   if (S.npc) add('npc', S.npc, { key: S.npc.key, label: S.npc.label });
   S.enemies.forEach(e => add('enemy', e, { range: e.max - e.min, enemyType: e.type }));
   S.hazards.forEach(h => add('hazard', h, { damage: h.damage }));
+  S.water.forEach(w => add('water', w, { requires: w.requires || 'underwater' }));
   S.items.forEach(i => add('item', i, { itemType: i.type })); S.sand.forEach(s => add('sand', s));
   S.decorations.forEach(d => add('decoration', d, { key: d.key || 'deco' })); S.checkpoints.forEach(c => add('checkpoint', c));
   if (S.goal) add('goal', S.goal);

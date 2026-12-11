@@ -5,7 +5,7 @@
  */
 import { OBJECT_TYPES as T, sizeOf } from './objectTypes.js';
 import { MISSIONS } from '../missions.js';
-import { SPELLS } from '../spells.js';
+import { SPELLS, abilitiesOf } from '../spells.js';
 import { PLAYER_CONFIG as C, SPELL_CONFIG as S } from '../config.js';
 import { groundYOf } from './levelModel.js';
 
@@ -29,7 +29,7 @@ export function checkLevel(model) {
   });
   // 2b) Hindernisse/Plattformen, die vom Boden aus höher als jede Sprunghöhe sind, versperren den Weg
   const jhMax = C.jumpForce ** 2 / (2 * C.gravity) * 0.9;
-  solids.forEach(s => { if (s.y + s.h >= gy - 2 && gy - s.y > jhMax) out.push(`Warnung: ${name(s)} ist höher als die Sprunghöhe (${Math.round(jhMax)} px) und blockiert den Weg.`); });
+  solids.filter(s => s.type === 'obstacle').forEach(s => { if (s.y + s.h >= gy - 2 && gy - s.y > jhMax) out.push(`Warnung: ${name(s)} ist höher als die Sprunghöhe (${Math.round(jhMax)} px) und blockiert den Weg.`); });
   // 2c) Zu wenig Platz über einem Hindernis (Plattform darüber): Heldi (40 px hoch) käme nicht hinüber
   by('obstacle').forEach(o => solids.filter(p => p.type === 'platform' && !p.oneWay).forEach(p => {
     const gap = o.y - (p.y + p.h);
@@ -55,8 +55,16 @@ export function checkLevel(model) {
         if (dx <= (rise <= 0 ? jd * 1.3 : jd) && rise <= jh) { seen.add(b); q.push(b); } } }
     const ok = o => { const b = box(o), cx = b.x + b.w / 2;
       return [...seen].some(s => cx >= s.x1 - 20 && cx <= s.x2 + 20 && b.y < s.y && s.y - (b.y + b.h) <= jh + 30); };
-    ['item', 'goal', 'npc', 'checkpoint'].forEach(t => by(t).forEach(o => { if (!ok(o)) out.push(`Warnung: ${name(o)} ist vermutlich nicht erreichbar (Sprunghöhe ${Math.round(jh)} px).`); }));
-    const lost = by('sand').filter(o => !ok(o)).length; if (lost) out.push(`Warnung: ${lost} Traumsand-Objekt(e) sind vermutlich nicht erreichbar.`);
+    // Wasser: Zonen sind nur mit der geforderten FÄHIGKEIT (z. B. underwater, geliefert vom gewählten Zauber) befahrbar
+    const zones = by('water'), have = a => abilitiesOf(SPELLS[model.spell]).includes(a);
+    const reached = new Set(zones.filter(z => [...seen].some(s => Math.abs(s.y - z.y) <= jh + 32 && Math.max(0, z.x - s.x2, s.x1 - (z.x + z.w)) <= 40)));
+    for (let more = true; more;) { more = false; zones.forEach(a => { if (!reached.has(a) && [...reached].some(b => a.x <= b.x + b.w + 2 && a.x + a.w >= b.x - 2 && a.y <= b.y + b.h + 2 && a.y + a.h >= b.y - 2)) { reached.add(a); more = true; } }); }
+    const zoneOf = o => { const b = box(o), cx = b.x + b.w / 2, cy = b.y + b.h / 2; return zones.find(z => cx >= z.x && cx <= z.x + z.w && cy >= z.y && cy <= z.y + z.h); };
+    const okAny = o => { const z = zoneOf(o); return z ? have(z.requires || 'underwater') && reached.has(z) : ok(o); };
+    ['item', 'goal', 'npc', 'checkpoint'].forEach(t => by(t).forEach(o => { if (!okAny(o)) { const z = zoneOf(o);
+      out.push(z ? `Warnung: ${name(o)} liegt unter Wasser und ist ohne Fähigkeit "${z.requires || 'underwater'}" nicht erreichbar${have(z.requires || 'underwater') ? ' (Wasserzone nicht von der Oberfläche aus erreichbar)' : ' – der gewählte Zauber liefert sie nicht'}.`
+              : `Warnung: ${name(o)} ist vermutlich nicht erreichbar (Sprunghöhe ${Math.round(jh)} px).`); } }));
+    const lost = by('sand').filter(o => !okAny(o)).length; if (lost) out.push(`Warnung: ${lost} Traumsand-Objekt(e) sind vermutlich nicht erreichbar.`);
   }
   return out;
 }

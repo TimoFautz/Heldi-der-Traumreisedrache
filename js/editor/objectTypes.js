@@ -15,6 +15,8 @@ export const OBJECT_TYPES = {
   platform:    { label: 'Plattform', icon: '▬', color: '#8a5a2b', collection: 'platforms', w: 128, h: 32, anchor: 'tl', resizable: true, solid: true,
                  extra: [{ key: 'oneWay', label: 'Von unten durchlässig', type: 'checkbox', def: false, omitDefault: true }] },   // sonst: Wand-Verhalten
   obstacle:    { label: 'Hindernis', icon: '📦', color: '#8d6e63', collection: 'obstacles', w: 50, h: 40, anchor: 'bl', resizable: true, solid: true },
+  water:       { label: 'Wasser (WaterZone)', icon: '🌊', color: '#4fc3f7', alpha: 0.45, collection: 'water', w: 160, h: 96, anchor: 'tl', resizable: true,
+                 extra: [{ key: 'requires', label: 'Benötigte Fähigkeit', type: 'text', def: 'underwater', omitDefault: true }] },   // ohne Fähigkeit: an der Oberfläche; mit: tauchen
   playerStart: { label: 'Spielerstart', icon: '🐉', color: '#4cd964', collection: 'playerStart', single: true, w: 48, h: 40, anchor: 'bl' },
   npc:         { label: 'Händler', icon: '🧑', color: '#c78a4b', collection: 'npcs', w: 50, h: 64, anchor: 'bl',
                  extra: [{ key: 'key', label: 'Asset-Key', type: 'text', def: 'merchant' }, { key: 'label', label: 'Name', type: 'text', def: 'Händler' }] },

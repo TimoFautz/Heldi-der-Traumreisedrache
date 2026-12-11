@@ -85,7 +85,7 @@ export class EditorScene extends Scene {
       ctx.fillStyle = '#7cb342'; ctx.fillRect(0, gy, m.width, m.height - gy);
       ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = 1 / z; ctx.beginPath();
       for (let x = 0; x <= m.width; x += G) { ctx.moveTo(x, 0); ctx.lineTo(x, m.height); } for (let y = 0; y <= m.height; y += G) { ctx.moveTo(0, y); ctx.lineTo(m.width, y); } ctx.stroke();
-      m.objects.forEach(o => { const b = box(o), t = T[o.type]; ctx.fillStyle = t.color; ctx.globalAlpha = .85; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.globalAlpha = 1;
+      m.objects.forEach(o => { const b = box(o), t = T[o.type]; ctx.fillStyle = t.color; ctx.globalAlpha = t.alpha ?? .85; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.globalAlpha = 1;
         ctx.font = `${Math.min(b.w, b.h, 40)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000'; ctx.fillText(t.icon, b.x + b.w / 2, b.y + b.h / 2);
         if (o.type === 'enemy') { ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 3 / z; ctx.beginPath(); ctx.moveTo(o.x, o.y + b.h + 4); ctx.lineTo(o.x + (o.range || 0), o.y + b.h + 4); ctx.stroke(); }
         if (o === this.sel) { ctx.strokeStyle = '#2962ff'; ctx.lineWidth = 3 / z; ctx.strokeRect(b.x - 2, b.y - 2, b.w + 4, b.h + 4); } });

@@ -7,12 +7,15 @@ import { EFFECTS } from './effects.js';
 
 export const SPELLS = {
   lightning: { id: 'lightning', name: 'Blitzdrache', icon: '⚡', cost: 50, duration: 4, color: '#ffe066',
-               effects: [{ type: 'speedBoost', factor: 1.9 }] },
-  water:     { id: 'water', name: 'Wasserdrache', icon: '🌊', cost: 50, duration: 5, color: '#4fc3f7',
-               effects: [{ type: 'jumpBoost', factor: 1.3 }, { type: 'slowEnemies', factor: 0.5 }] },
+               effects: [{ type: 'speedBoost', factor: 1.9 }, { type: 'grantAbility', ability: 'speedBoost' }] },
+  water:     { id: 'water', name: 'Wasserdrache', icon: '🌊', cost: 50, duration: 30, color: '#4fc3f7',
+               effects: [{ type: 'grantAbility', ability: 'underwater' }] },   // Heldi kann unter Wasser atmen, schwimmen, tauchen
   wind:      { id: 'wind', name: 'Winddrache', icon: '🌪️', cost: 40, duration: 5, color: '#b2dfdb',
-               effects: [{ type: 'speedBoost', factor: 1.35 }, { type: 'lowGravity', factor: 0.6 }] }
+               effects: [{ type: 'speedBoost', factor: 1.35 }, { type: 'lowGravity', factor: 0.6 }, { type: 'grantAbility', ability: 'glide' }] }
 };
+
+/** @returns {string[]} Fähigkeiten, die ein Zauber gewährt (für Editor-Prüfungen) */
+export const abilitiesOf = s => s ? s.effects.filter(e => e.type === 'grantAbility').map(e => e.ability) : [];
 
 /** @returns {string|null} Fehlertext oder null, wenn die Zauberdefinition vollständig ist */
 export function validateSpell(s) {

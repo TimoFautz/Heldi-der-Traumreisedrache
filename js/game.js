@@ -43,6 +43,7 @@ export class Game {
     this.solids = [...L.platforms.map(p => ({ x: p.x, y: p.y, w: p.w, h: p.h, oneWay: !!p.oneWay })), ...this.obstacles.map(o => ({ x: o.x, y: o.y, w: o.w, h: o.h }))];
     this.enemies = L.enemies.map(e => enemyRegistry.create(e));
     this.hazards = L.hazards.map(h => new Hazard(h.x, h.y, h.w, h.h, h.damage));
+    this.water = L.water;                                         // Wasserzonen { x, y, w, h, requires? } (Fähigkeit, Standard 'underwater')
     this.npc = new Npc(L.npc ? L.npc.x : -9999, this.groundY, L.npc ? L.npc.key : 'merchant'); if (L.npc && L.npc.y != null) this.npc.y = L.npc.y;
     this.decorations = L.decorations.map(d => new Entity(d.x, d.y, d.w || 64, d.h || 64, d.key || 'deco'));
     this.checkpoints = L.checkpoints.map(c => new Entity(c.x, c.y, 32, 64, 'checkpoint'));
@@ -52,10 +53,10 @@ export class Game {
     this.maxHp = lv.maxHp ?? C.maxHp; this.hp = this.maxHp;
     // Zauber & Traumsand: nur wenn das Level einen Zauber definiert
     this.spell = lv.spell ? SPELLS[lv.spell] : null; this.sand = 0; this.active = []; this.castT = 0;
-    this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1 };
+    this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1 }; this.abilities = new Set();
     this.sandItems = this.spell ? L.sand.map(s => new Collectible(s.x, s.y, 'dreamsand', 24)) : [];
     this.score = 0; this.hitT = 0; this.cd = 1; this.acc = 0; this.finished = false;
-    this.mission.setup(this, this.m);
+    this.mission.setup(this, this.m); this.snapCamera();
     this.running = true; this.paused = false; this.input.consumeJump(); this.cb.onHud(this); this.last = performance.now();
     const id = ++this.loopId; requestAnimationFrame(t => this.loop(t, id));
   }
@@ -70,7 +71,7 @@ export class Game {
   get hasCheckpoint() { return this.checkpoints.some(c => c.on); }
   /** Nach dem Scheitern am letzten Kontrollpunkt weiterspielen (volle Leben, kurze Unverwundbarkeit; Missionsfortschritt bleibt). */
   revive() {
-    const p = this.player; this.hp = this.maxHp; this.hitT = C.invulnTime * 2; p.x = this.respawn.x; p.y = this.respawn.y; p.vy = 0; p.knock = 0;
+    const p = this.player; this.hp = this.maxHp; this.hitT = C.invulnTime * 2; p.x = this.respawn.x; p.y = this.respawn.y; p.vy = 0; p.knock = 0; this.snapCamera();
     this.finished = false; this.paused = false; this.acc = 0; this.last = performance.now(); this.input.consumeJump(); this.cb.onHud(this);
   }
   /** Schaden an Heldi – NUR von Gegnern/Gefahren aufgerufen. Danach Unverwundbarkeit (hitT) mit Blinken. */
@@ -90,12 +91,31 @@ export class Game {
     this.active = this.spell.effects.map(e => ({ h: EFFECTS[e.type], p: e }));
     this.active.forEach(a => a.h.start && a.h.start(this, a.p));
   }
+  /** Multiplikatoren UND Fähigkeiten aus den aktiven Zaubereffekten neu berechnen (ohne Zauber: Standardwerte, keine Fähigkeiten). */
   applyEffects(dt) {
-    this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1 };
+    this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1 }; this.abilities = new Set(); this.player.abilities = this.abilities;
     if (!this.active.length) return;
     this.castT -= dt;
-    this.active.forEach(a => { a.h.modify && a.h.modify(this.mods, a.p); a.h.update && a.h.update(this, dt, a.p); });
-    if (this.castT <= 0) { this.active.forEach(a => a.h.end && a.h.end(this, a.p)); this.active = []; this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1 }; }
+    this.active.forEach(a => { a.h.modify && a.h.modify(this.mods, a.p, this.abilities); a.h.update && a.h.update(this, dt, a.p); });
+    if (this.castT <= 0) { this.active.forEach(a => a.h.end && a.h.end(this, a.p)); this.active = []; this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1 }; this.abilities = new Set(); this.player.abilities = this.abilities; }
+  }
+  hasAbility(name) { return this.abilities.has(name); }
+  /** Wasserzone, in der Heldis Mittelpunkt liegt (oder null). */
+  waterAt(p) { const cx = p.x + p.w / 2, cy = p.y + p.h / 2; return this.water.find(z => cx >= z.x && cx <= z.x + z.w && cy >= z.y && cy <= z.y + z.h) || null; }
+  /** Kamera-Zielposition: Heldi im Blick (horizontal 40 %, vertikal 55 %), beim Fallen etwas nach unten vorausschauen. */
+  camTarget() {
+    const p = this.player, H = this.H;
+    const tx = Math.max(0, Math.min(Math.max(0, this.world - this.viewW), p.x + p.w / 2 - this.viewW * 0.4));
+    const ty = H <= this.viewH ? -(this.viewH - H)                      // niedrige Welt: unten ausgerichtet
+      : Math.max(0, Math.min(H - this.viewH, p.y + p.h / 2 - this.viewH * 0.55 + Math.max(-60, Math.min(120, p.vy * C.cameraLookDown))));
+    return { tx, ty };
+  }
+  snapCamera() { const t = this.camTarget(); this.camX = t.tx; this.camY = t.ty; }
+  /** Weiches Folgen (exponentielle Glättung, zeitschrittunabhängig): kein hektisches Springen der Ansicht. */
+  updateCamera(dt) {
+    const t = this.camTarget();
+    this.camX += (t.tx - this.camX) * (1 - Math.exp(-C.cameraFollowX * dt));
+    this.camY += (t.ty - this.camY) * (1 - Math.exp(-C.cameraFollowY * dt));
   }
   loop(now, id) {
     if (!this.running || id !== this.loopId) return;
@@ -118,8 +138,11 @@ export class Game {
       this.sandItems = this.sandItems.filter(s => !s.got);
       if (wantsSpell && this.sand >= this.spell.cost && !this.active.length) this.cast();
     }
-    if (this.input.consumeJump()) p.jump(this.mods);
-    p.update(dt, this.input.direction, this.solids, this.world, this.mods);   // Wände/Plattformen blockieren nur
+    // Umgebung: Wasser verlangt eine FÄHIGKEIT (zone.requires, Standard 'underwater') – Engine kennt keine Zaubernamen
+    const zone = this.waterAt(p), swim = !!zone && p.hasAbility(zone.requires || 'underwater');
+    const env = { mode: !zone ? 'air' : swim ? 'swim' : 'float', zone, held: !!this.input.jumpHeld };
+    if (this.input.consumeJump()) p.jump(this.mods, env);
+    p.update(dt, this.input.direction, this.solids, this.world, this.mods, env);   // Wände/Plattformen blockieren nur
     this.hitT = Math.max(0, this.hitT - dt); this.cd = Math.max(0, this.cd - dt);
     // Gegner: eigenes Verhalten; Stomp (von oben) verletzt den Gegner, sonst Schaden an Heldi
     for (const e of this.enemies) {
@@ -132,16 +155,17 @@ export class Game {
     for (const h of this.hazards) if (h.hits(p)) this.damage(h.damage, h.x + h.w / 2);   // Fallen
     if (this.finished) return;
     for (const c of this.checkpoints) if (!c.on && c.hits(p)) { c.on = true; this.respawn = { x: c.x, y: c.y }; }
-    if (p.y > this.H + 200) { p.x = this.respawn.x; p.y = this.respawn.y; p.vy = 0; }   // aus der Welt gefallen
+    if (p.y > this.H + 200) { p.x = this.respawn.x; p.y = this.respawn.y; p.vy = 0; this.snapCamera(); }   // aus der Welt gefallen
     this.mission.update(this, dt, this.m);
+    this.updateCamera(dt);
   }
   draw() {
     const { ctx, player: p } = this, s = this.scale * this.dpr, v = this.visuals;
     ctx.setTransform(s, 0, 0, s, 0, 0);
     Assets.drawBg(ctx, v.destination.key, this.viewW, this.viewH, v.destination.color, v.destination.label);
     // Kamera: horizontal folgt Heldi; vertikal nur, wenn die Welt höher als der Bildschirm ist (sonst unten ausgerichtet)
-    const cam = Math.max(0, Math.min(this.world - this.viewW, p.x - this.viewW * 0.35)), H = this.H;
-    const camY = H <= this.viewH ? -(this.viewH - H) : Math.max(0, Math.min(H - this.viewH, p.y + p.h / 2 - this.viewH * 0.6));
+    const H = this.H, cam = Math.max(0, Math.min(Math.max(0, this.world - this.viewW), this.camX));
+    const camY = H <= this.viewH ? -(this.viewH - H) : Math.max(0, Math.min(H - this.viewH, this.camY));
     ctx.save(); ctx.translate(-cam, -camY);
     ctx.fillStyle = this.groundColor; ctx.fillRect(cam - 10, this.groundY, this.viewW + 20, H - this.groundY + 200);
     this.decorations.forEach(d => d.draw(ctx));
@@ -153,6 +177,18 @@ export class Game {
     if (this.active.length) { ctx.shadowColor = this.spell.color; ctx.shadowBlur = 30; }           // Zauber-Aura (Farbe aus der Definition)
     p.draw(ctx); ctx.shadowBlur = 0;
     if (this.active.length) { ctx.font = '22px serif'; ctx.textAlign = 'center'; ctx.fillText(this.spell.icon, p.x + p.w / 2, p.y - 6); ctx.textAlign = 'left'; }
+    this.drawWater(ctx, cam, camY);
     ctx.restore(); ctx.globalAlpha = 1;
+  }
+  /** Wasserzonen halbtransparent über der Szene (Oberfläche mit Wellenlinie). */
+  drawWater(ctx, cam, camY) {
+    for (const z of this.water) {
+      if (z.x > cam + this.viewW || z.x + z.w < cam || z.y > camY + this.viewH || z.y + z.h < camY) continue;
+      ctx.fillStyle = 'rgba(40,140,230,0.38)'; ctx.fillRect(z.x, z.y, z.w, z.h);
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 3; ctx.beginPath();
+      const t = performance.now() / 600, x0 = Math.max(z.x, cam);
+      for (let x = x0; x <= Math.min(z.x + z.w, cam + this.viewW); x += 8) { const y = z.y + Math.sin(x / 24 + t) * 2; x === x0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+      ctx.stroke();
+    }
   }
 }

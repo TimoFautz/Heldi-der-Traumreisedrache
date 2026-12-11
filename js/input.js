@@ -7,7 +7,7 @@ import { PLAYER_CONFIG as C } from './config.js';
 export class Input {
   static isTouch = navigator.maxTouchPoints > 0 && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
   constructor(sensors) {
-    this.sensors = sensors; this.keys = new Set(); this.virt = 0; this.jumpQueued = false; this.spellQueued = false; this.useTilt = true;
+    this.sensors = sensors; this.keys = new Set(); this.virt = 0; this.jumpQueued = false; this.spellQueued = false; this.useTilt = true; this.touches = new Set();
     ['touchmove', 'gesturestart', 'contextmenu'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
     window.addEventListener('keydown', e => {
       if (e.target.matches && e.target.matches('input, textarea, select')) return;   // Tippen in Formularfeldern (Editor) nicht abfangen
@@ -17,8 +17,9 @@ export class Input {
     });
     window.addEventListener('keyup', e => this.keys.delete(e.code));
     document.addEventListener('pointerdown', e => {
-      if (e.pointerType === 'touch' && !e.target.closest('.pad button, .hud button, .spellhud button, .screen')) this.jumpQueued = true;
+      if (e.pointerType === 'touch' && !e.target.closest('.pad button, .hud button, .spellhud button, .screen')) { this.jumpQueued = true; this.touches.add(e.pointerId); }
     });
+    ['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, e => this.touches.delete(e.pointerId)));
   }
   /** Bindet die Fallback-Buttons der aktuellen PlatformerScene (Elemente verschwinden mit der Szene). */
   attachPad(pad) {
@@ -34,6 +35,8 @@ export class Input {
     if (this.virt) return this.virt;
     return (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) - (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0);
   }
+  /** Sprungtaste/Berührung wird gerade gehalten (unter Wasser: aufwärts schwimmen). */
+  get jumpHeld() { return this.keys.has('Space') || this.touches.size > 0; }
   consumeJump() { const j = this.jumpQueued; this.jumpQueued = false; return j; }
   /** @returns {boolean} wurde seit dem letzten Aufruf ein Zauber gewünscht (R, Schütteln, Button)? */
   consumeSpell() { const s = this.spellQueued | this.sensors.consumeShake(); this.spellQueued = false; return !!s; }

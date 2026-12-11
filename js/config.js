@@ -19,6 +19,11 @@ export const PLAYER_CONFIG = {
   maxHp: 5,              // Lebenspunkte (Level kann mit level.maxHp überschreiben)
   invulnTime: 1.0,       // Unverwundbarkeit nach Schaden (s) – Heldi blinkt
   knockbackSpeed: 640,   // Rückstoß-Impuls bei Gegnerschaden (px/s, klingt in ~0,3 s ab)
+  // Wasser: mit Fähigkeit "underwater" schwimmen (langsam, fast schwerelos), sonst an die Oberfläche gedrückt
+  swimSpeedFactor: 0.6, swimGravityFactor: 0.08, swimDrag: 2.5, swimUpAccel: 900, swimUpSpeed: 240, swimSink: 110, swimStroke: 300,
+  floatSpeedFactor: 0.55, surfaceDepth: 18, surfacePull: 6, surfaceRise: 320, surfaceSink: 160,
+  // Kamera: weiches Folgen (1/s: höher = straffer), Vorausblick beim Fallen
+  cameraFollowX: 7, cameraFollowY: 4, cameraLookDown: 0.1,
   chaseSpeed: 360,       // fliehender Boggart (reach-Mission, px/s) – langsamer als moveSpeed, damit er einholbar bleibt
   chaseWaitDistance: 650 // liegt der Spieler weiter zurück, wartet der Boggart (px)
 };

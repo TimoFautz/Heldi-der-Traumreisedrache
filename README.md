@@ -18,6 +18,12 @@ Ablauf pro Abenteuer (`story.js`): Begrüßung → Hinflug (+Erklärung) → Pro
 - **Schaden nur von Gefahren**: Gegner (`damage`) und Fallen (`hazards`). Missionsobjekte (Käse, Glocke, Traumsand) sind nie schädlich.
 - **Gegner** (`js/enemies/`): Basisklasse `Enemy` (Position, Physik, HP, Schaden, Blinken), Verhalten in `behave()`. Typen: `boggart`, `bearwolf` (patrouilliert → entdeckt → verfolgt). **Neuer Gegner** = Klasse + eine Zeile `enemyRegistry.register('name', Klasse)` in `enemies/index.js`; Level nutzen ihn per `{ type: 'name', x, y }`, der Editor listet ihn automatisch.
 
+## 2D-Welt, Kamera, Wasser, Fähigkeiten
+- **Kamera** (`game.js`): folgt Heldi horizontal UND vertikal mit exponentieller Glättung (`cameraFollowX/Y` in `config.js`), schaut beim Fallen leicht nach unten. Welten dürfen beliebig hoch/breit sein (Level `width`/`height`).
+- **Wasser** (`water: [{ x, y, w, h, requires? }]` im Level, Editor-Werkzeug "Wasser"): die Zone fordert eine FÄHIGKEIT (Standard `underwater`). Mit Fähigkeit: schwimmen/tauchen (Neigen = links/rechts, halten/tippen = aufwärts, langsamer und fast schwerelos). Ohne: Heldi wird an die Oberfläche gedrückt (kein Tauchen), kann aber am Rand herausspringen.
+- **Fähigkeiten** (`effects.js` → `grantAbility`): Zauber gewähren Fähigkeiten (`underwater`, `speedBoost`, `glide` …). Engine und Levelobjekte fragen nur `player.hasAbility('…')`, nie Zaubernamen. Neuer Zauber = Eintrag in `spells.js` mit `{ type: 'grantAbility', ability: '…' }`.
+- **Testlevel** "Der versunkene Schatz" (`schatz.story.js` + `schatz.level.js`, immer wählbar): hoher Aufstieg mit Traumsand, Wasserbecken, Unterwasserhöhle, Schatz nur mit Wasserdrache erreichbar.
+
 ## Level-Editor (nur Entwickler)
 Hauptmenü → 🛠️ oben rechts → Passwort (`EDITOR_CONFIG.password` in `js/config.js`; reine Client-Sperre). Werkzeug wählen → Karte anklicken (Raster 32 px), Rechtsklick entfernt, ✋ verschiebt, "Level testen", "Level exportieren" (erzeugt `js/levels/<id>.level.js`). Bestehende Level lassen sich über "Abenteuer laden…" bearbeiten.
 Neue Objekttypen: `js/editor/objectTypes.js`. Missionsarten/-felder/-regeln: `js/missions.js` (neuer Typ = ein Objekt). Zauber: `js/spells.js` + `js/effects.js` – erscheinen automatisch im Editor.

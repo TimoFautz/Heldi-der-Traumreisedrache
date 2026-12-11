@@ -7,15 +7,41 @@ import { stepBody } from './physics.js';
 import { PLAYER_CONFIG as C } from './config.js';
 const NO_MODS = { speed: 1, jump: 1, gravity: 1, enemy: 1 };
 export class Player {
-  constructor(groundY) { this.w = 48; this.h = 40; this.x = 120; this.y = groundY - this.h; this.vy = 0; this.groundY = groundY; this.onGround = true; this.knock = 0; this.blockedX = false; }
-  /** Einziger Sprung-Einstieg (Leertaste UND Touch). */
-  jump(mods = NO_MODS) { if (this.onGround) { this.vy = -C.jumpForce * mods.jump; this.onGround = false; } }
+  constructor(groundY) { this.w = 48; this.h = 40; this.x = 120; this.y = groundY - this.h; this.vy = 0; this.groundY = groundY; this.onGround = true; this.knock = 0; this.blockedX = false; this.noPin = 0; this.abilities = new Set(); }
+  /** Fähigkeiten kommen von Zaubern (Game füllt `abilities`). Levelobjekte fragen NUR hiernach, nie nach Zaubernamen. */
+  hasAbility(name) { return this.abilities.has(name); }
+  /**
+   * Einziger Sprung-Einstieg (Leertaste UND Touch). env.mode: 'air' | 'swim' | 'float'.
+   * Schwimmend: Tipp = Schwimmstoß nach oben (an der Oberfläche: normaler Sprung aus dem Wasser).
+   */
+  jump(mods = NO_MODS, env = null) {
+    if (env && env.mode === 'swim') {
+      if (this.y + this.h < env.zone.y + 30) { this.vy = -C.jumpForce * 0.85; this.noPin = 0.45; } else this.vy = -C.swimStroke;
+      return;
+    }
+    if (this.onGround) { this.vy = -C.jumpForce * mods.jump; this.onGround = false; this.noPin = 0.45; }
+  }
   /** Rückstoß-Impuls (dir = -1 links, 1 rechts); nur nach Schaden durch Gegner/Gefahren. */
   knockback(dir) { this.knock = dir * C.knockbackSpeed; }
-  /** @param {number} dt feste Schrittweite (s) @param {number} dir -1..1 @param {object[]} solids feste Objekte @param {number} world Weltbreite @param {object} mods */
-  update(dt, dir, solids, world, mods = NO_MODS) {
-    this.knock *= Math.max(0, 1 - dt * 10);
-    stepBody(this, dt, dir * C.moveSpeed * mods.speed + this.knock, solids, this.groundY, world, C.gravity * mods.gravity, C.maxFallSpeed);
+  /**
+   * @param {number} dt feste Schrittweite (s) @param {number} dir -1..1 @param {object[]} solids feste Objekte @param {number} world Weltbreite @param {object} mods
+   * @param {{mode:string,zone:object,held:boolean}} env Umgebung: Luft / schwimmen (Fähigkeit "underwater") / an der Oberfläche treiben (ohne Fähigkeit)
+   */
+  update(dt, dir, solids, world, mods = NO_MODS, env = { mode: 'air' }) {
+    this.knock *= Math.max(0, 1 - dt * 10); this.noPin = Math.max(0, this.noPin - dt);
+    let g = C.gravity * mods.gravity, sp = C.moveSpeed * mods.speed, target = 0;
+    if (env.mode === 'swim') {                              // tauchen: langsam, fast schwerelos
+      sp *= C.swimSpeedFactor; g = C.gravity * C.swimGravityFactor;
+      this.vy *= Math.max(0, 1 - C.swimDrag * dt);
+      if (env.held) this.vy -= C.swimUpAccel * dt;
+      this.vy = Math.max(-C.swimUpSpeed, Math.min(C.swimSink, this.vy));
+    } else if (env.mode === 'float') {                      // ohne Fähigkeit: an die Oberfläche gedrückt, kein Tauchen
+      sp *= C.floatSpeedFactor;
+      if (this.noPin <= 0) { target = env.zone.y + C.surfaceDepth; g = 0; this.vy = Math.max(-C.surfaceRise, Math.min(C.surfaceSink, (target - (this.y + this.h)) * C.surfacePull)); }
+      else g *= 0.6;
+    }
+    stepBody(this, dt, dir * sp + this.knock, solids, this.groundY, world, g, C.maxFallSpeed);
+    if (target && Math.abs(target - (this.y + this.h)) < 8) this.onGround = true;   // an der Oberfläche darf man herausspringen
   }
   draw(ctx) { Assets.draw(ctx, 'heldi', this.x, this.y, this.w, this.h); }
 }
