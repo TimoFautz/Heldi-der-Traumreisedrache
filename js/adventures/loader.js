@@ -65,6 +65,20 @@ export function validateAdventure(a) {
   err.forEach(e => console.error(`[Abenteuer ${id}] ${e}`));
   return err.length === 0;
 }
+/**
+ * Asynchrone Prüfung (Dateien): z. B. existiert die SVG-Karte, gibt es das Ziel-Land, kommt sein Name in der Geschichte vor?
+ * Meldungen nur in der Konsole; blockiert das Spiel nicht.
+ */
+export async function validateAdventureAsync(a) {
+  const s = a.story, evs = s.learningEvents || [];
+  const storyText = [s.introDialogue, s.flightDialogue, s.problemDialogue, s.resolutionDialogue, s.goodbyeDialogue, s.returnFlight && s.returnFlight.dialogue].flatMap(d => d || []).map(l => l.text).join(' ').toLowerCase();
+  for (const [i, ev] of evs.entries()) {
+    const Cls = taskRegistry.get(ev.type); if (!Cls || !Cls.validateAsync) continue;
+    const r = await Cls.validateAsync(ev, { storyText });
+    r.errors.forEach(e => console.error(`[Abenteuer ${a.id}] learningEvents[${i}] (${ev.type}): ${e}`));
+    r.warnings.forEach(w => console.warn(`[Abenteuer ${a.id}] learningEvents[${i}] (${ev.type}): ${w}`));
+  }
+}
 /** Meldet Hintergründe, Figuren, NPCs, Items und Mission-Grafiken beim Asset-System an (echtes Bild oder Platzhalter). */
 export function prepareAdventure(a) {
   const v = a.story.visuals, lv = a.level, jobs = [];

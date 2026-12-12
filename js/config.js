@@ -44,3 +44,25 @@ export const SPELL_CONFIG = {
 };
 /** Entwickler-Editor: Zugang und Raster. HINWEIS: reine Client-Sperre (steht im Quelltext) – kein echter Schutz. */
 export const EDITOR_CONFIG = { enabled: true, password: 'GHtf', grid: 32, defaultWidth: 2400, defaultHeight: 450, groundMargin: 64 };
+
+/**
+ * Karten für die Aufgabe "mapClick" (js/tasks/MapClick.js). Die Karten selbst sind SVG-Dateien in assets/maps/ (Ländergrenzen NUR dort).
+ * Farben und Schwierigkeitsstufen zentral hier einstellen.
+ */
+export const MAP_CONFIG = {
+  dir: 'assets/maps/',               // SVG-Dateien (z. B. europe.svg, world.svg, africa.svg) – neue Karte = neue Datei, keine Codeänderung
+  names: 'names.de.json',            // ISO-Code -> deutscher Ländername (reine Daten, siehe tools/make_names_de.py)
+  labelMinArea: 0.0008,              // easy: Länder kleiner als dieser Anteil der Kartenfläche bekommen kein Dauer-Label (bleiben antippbar)
+  labelFont: 0.034,                  // Schriftgröße der Labels als Anteil der Kartenbreite (große Schrift für Grundschulkinder)
+  previewMs: 2600,                   // Dauer der Hervorhebung vor der Aufgabe (preview: true)
+  theme: {
+    sea: '#bfe3ff', neutral: '#dfe4f2', border: '#ffffff', borderWidth: 1.6,
+    target: '#ffeb3b', correct: '#4cd964', wrong: '#ff5252', label: '#1d1b3a', labelOutline: '#ffffff',
+    palette: ['#ff8a65', '#ffd54f', '#aed581', '#4dd0e1', '#9575cd', '#f48fb1', '#4db6ac', '#ffb74d', '#81c784', '#64b5f6']
+  },
+  difficulty: {                      // labels: 'always' = Namen dauerhaft · 'tap' = beim Antippen/Hover · 'none' = keine Beschriftung
+    easy:   { colorful: true,  labels: 'always', fontScale: 1.0 },
+    medium: { colorful: true,  labels: 'tap',    fontScale: 1.0 },
+    hard:   { colorful: false, labels: 'none',   fontScale: 1.0 }
+  }
+};

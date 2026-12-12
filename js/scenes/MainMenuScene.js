@@ -7,6 +7,7 @@ import { Assets } from '../assets.js';
 import { ADVENTURES } from '../adventures/index.js';
 import { Storage } from '../storage.js';
 import { EDITOR_CONFIG } from '../config.js';
+import { CREDITS } from '../credits.js';
 
 export class MainMenuScene extends Scene {
   build(el) {
@@ -17,7 +18,8 @@ export class MainMenuScene extends Scene {
       <div class="ed-lock hidden"><div><p>Entwickler-Zugang</p><input type="password" class="ed-pw" autocomplete="off"><p class="ed-msg"></p>
         <div><button class="ed-ok">OK</button> <button class="ed-cancel secondary">Abbrechen</button></div></div></div>
       <div class="settings hidden"><label><input type="checkbox" class="chk-tilt"> Neigungssteuerung (Handy)</label>
-        <button class="secondary btn-reset">Fortschritt zurücksetzen</button></div></div>`;
+        <button class="secondary btn-reset">Fortschritt zurücksetzen</button>
+        <button class="secondary btn-credits">Credits</button><div class="credits hidden"></div></div></div>`;
   }
   start() {
     const { save, sensors, input } = this.ctx, q = s => this.el.querySelector(s);
@@ -39,6 +41,8 @@ export class MainMenuScene extends Scene {
       q('.ed-ok').onclick = tryOpen; q('.ed-cancel').onclick = () => lock.classList.add('hidden');
       pw.onkeydown = e => { if (e.key === 'Enter') tryOpen(); };
     }
+    q('.credits').innerHTML = CREDITS.map(c => `<p><b>${c.title}:</b> ${c.text}<br><a href="${c.url}" target="_blank" rel="noopener">${c.url}</a><br>Lizenz: ${c.license}</p>`).join('');   // Daten: js/credits.js
+    q('.btn-credits').onclick = () => q('.credits').classList.toggle('hidden');
     q('.btn-set').onclick = () => q('.settings').classList.toggle('hidden');
     q('.chk-tilt').checked = save.settings.tilt;
     q('.chk-tilt').onchange = e => { save.settings.tilt = e.target.checked; Storage.save(save); };

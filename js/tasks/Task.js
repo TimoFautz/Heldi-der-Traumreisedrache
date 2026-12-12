@@ -2,6 +2,7 @@
  * Task.js – Zweck: BASISKLASSE aller Lernaufgaben-Typen (Vertrag zwischen Aufgabe und QuestionScene).
  *   static validate(def)    -> Fehlertext | null   Prüfung der Story-Daten (Konsole beim Laden)
  *   static answerText(def)  -> string | null       Text, der in den Story-Dialogen vorkommen sollte (Ableitbarkeits-Prüfung); null = nicht prüfen
+ *   static validateAsync(def, ctx) (optional) -> Promise<{errors[],warnings[]}>   Prüfung gegen externe Dateien (z. B. SVG-Karte); ctx.storyText = alle Dialogtexte
  *   mount(ui, done)         Aufgabe aufbauen. ui = { body: Element, feedback(text, kind) }, kind: 'ok' | 'bad' | ''.
  *                           Ist sie gelöst, ruft die Aufgabe done({ firstTry: boolean, attempts: number }) auf.
  *   destroy()               Timer/Listener aufräumen.

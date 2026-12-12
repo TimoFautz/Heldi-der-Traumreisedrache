@@ -11,6 +11,7 @@ import { buildSequence } from './story.js';
 import { ADVENTURES } from './adventures/index.js';
 import { prepareAdventure } from './adventures/loader.js';
 import { initDebug } from './debug.js';
+import { validateAdventureAsync } from './adventures/loader.js';
 import { MainMenuScene } from './scenes/MainMenuScene.js';
 import { DialogueScene } from './scenes/DialogueScene.js';
 import { CutsceneScene } from './scenes/CutsceneScene.js';
@@ -56,6 +57,7 @@ async function runEditor() {
 async function main() {
   await Assets.preload();
   initDebug();
+  ADVENTURES.forEach(a => validateAdventureAsync(a));      // Dateien prüfen (SVG-Karten …), nur Konsolenmeldungen
   for (;;) {
     const choice = await manager.show(new MainMenuScene({ save, input, sensors }));
     if (choice && choice.editor) await runEditor();

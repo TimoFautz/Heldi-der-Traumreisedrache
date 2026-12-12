@@ -18,8 +18,16 @@ In der Story: `learningEvents: [{ phase, type, … }]` – beliebig viele. `phas
 |---|---|---|
 | `multipleChoice` | `question`, `answers[]`, `correctAnswer` (Index), `explanation?` | Antworten gemischt, grün/rot-Feedback |
 | `numberInput` | `prompt`, `facts[{label,value}]`, `answer` | Kind tippt selbst (Zahlenfeld/Tastatur), keine Hinweise |
-| `mapClick` | `prompt`, `map: 'europe'`, `target: 'france'` | vereinfachte Karte (`tasks/maps.js`) |
+| `mapClick` | `prompt`, `map: 'europe.svg'`, `target: 'FR'`, `difficulty: 'easy'\|'medium'\|'hard'`, `preview?: true` | echte SVG-Karte aus `assets/maps/` (siehe unten) |
 **Neuer Typ** (Bild anklicken, Drag & Drop, Sortieren, Zuordnen …): Klasse von `Task` ableiten (`validate`, `answerText`, `mount`, `destroy`) und in `tasks/index.js` mit `register('name', Klasse)` anmelden. Die Prüfung beim Laden meldet unbekannte Typen/Phasen, ungültige Daten und Aufgaben, deren Antwort in keinem Dialog vorkommt (nicht aus der Geschichte ableitbar). Belohnung: Sterne/Punkte nach Anteil der beim 1. Versuch richtigen Aufgaben. `sceneManager.js` zeigt immer nur EINE Szene.
+
+## Karten (mapClick) – SVG statt Polygone
+- Karten sind **SVG-Dateien in `assets/maps/`** (`europe.svg`, `world.svg`, `africa.svg`), im JavaScript stehen keine Länderformen/-listen. Jedes Land ist ein Element mit `id` (ISO-Code) und `data-name`; `mapLoader.js` liest sie dynamisch aus (Pfade, Gruppen `<g>` und Polygone). **Neue Karte = neue SVG-Datei** (Ziel im Event: `map: 'asia.svg', target: 'JP'`), kein Code nötig.
+- Deutsche Namen: `assets/maps/names.de.json` (ID → Name, optional mit Artikel). Fehlt ein Name, gilt `data-name`.
+- **Schwierigkeit** (`MAP_CONFIG.difficulty`): `easy` bunte Länder + dauerhafte große Namen · `medium` Namen beim Antippen/Hover · `hard` nur Formen. **`preview: true`**: Ziel leuchtet vor der Aufgabe auf und nennt seinen Namen.
+- **Lehrreiche Rückmeldung:** "Das ist Spanien. Frankreich liegt nordöstlich davon." (Richtung aus den SVG-Geometrien). Zoom (＋ − ⟲) und Verschieben für kleine Länder auf dem Handy.
+- **Farben zentral:** `MAP_CONFIG.theme` in `config.js`. Credits: `js/credits.js` (Hauptmenü → Einstellungen → Credits; kleine Namensnennung unter jeder Karte).
+- **Karten erzeugen:** `node tools/geojson2svg.mjs <amCharts-geodata.js> assets/maps/<name>.svg [--bbox …]` und `python3 tools/make_names_de.py`. Offizielle SVG-Dateien von amcharts.com lassen sich einfach in `assets/maps/` ersetzen, solange ihre Länder `id` + `data-name` haben.
 
 ## Gameplay-Systeme (generisch)
 - **Hindernisse/Wände/Plattformen** (`physics.js`): blockieren nur, kein Schaden, kein Rückstoß. Plattform mit `oneWay` ist von unten durchlässig.

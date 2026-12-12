@@ -39,7 +39,8 @@ export const parisStory = {
   // Lernaufgaben (jeweils mit der Geschichte verbunden): Reise-Aufgabe vor dem Flug, Rechenaufgabe nach dem Gespräch mit dem Händler
   learningEvents: [
     { phase: "beforeFlight", type: "mapClick", title: "Reise-Rätsel", say: "Kannst du Frankreich finden?",
-      prompt: "Tippe auf Frankreich.", map: "europe", target: "france", explanation: "Genau! Das ist Frankreich. Dort liegt Paris." },
+      prompt: "Tippe auf Frankreich.", map: "europe.svg", target: "FR", difficulty: "easy", preview: true,
+      previewText: "Das ist Frankreich! Dort liegt Paris.", explanation: "Genau! Das ist Frankreich. Dort liegt Paris." },
     { phase: "afterGameplay", type: "numberInput", title: "Käse-Rechnen", say: "Wie viele Käse bleiben übrig?",
       prompt: "Der Händler braucht 3 Käse. Ihr habt 5 gefunden. Wie viele bleiben übrig?",
       facts: [{ label: "Gefunden", value: 5 }, { label: "Benötigt", value: 3 }], answer: 2, explanation: "Genau! 5 − 3 = 2. Es bleiben 2 Käse übrig." }

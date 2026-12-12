@@ -34,6 +34,8 @@ export const aegyptenStory = {
     say("Jonah", "Gern geschehen.")
   ],
   learningEvents: [
+    { phase: "beforeFlight", type: "mapClick", title: "Reise-Rätsel", say: "Weißt du, wo Ägypten liegt?", prompt: "Tippe auf Ägypten.", map: "africa.svg", target: "EG", difficulty: "medium",
+      explanation: "Genau! Ägypten liegt im Norden von Afrika." },
     { phase: "afterGameplay", type: "multipleChoice", question: "Wie heißt der große Fluss in Ägypten?", answers: ["Nil", "Rhein", "Donau"], correctAnswer: 0, explanation: "Genau! Heldi hat gesagt: Ägypten liegt am Fluss Nil." }
   ],
   returnFlight: { dialogue: [

@@ -44,8 +44,20 @@ button:disabled{opacity:.45}
 .key{width:clamp(2.8rem,11vmin,4.4rem);height:clamp(2.8rem,11vmin,4.4rem);padding:0;font-size:clamp(1.2rem,5vmin,1.9rem);min-height:0}.okkey{background:#4cd964}
 .shake{animation:shake .35s}
 @keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
-.map{width:min(100%,calc((100dvh - 15rem) * 1.25));max-height:55dvh;aspect-ratio:100/80;border-radius:1rem;border:.2rem solid #fff}
-.region{stroke:#fff;stroke-width:.5;cursor:pointer;transition:filter .15s}.region:hover{filter:brightness(1.1)}.region.wrong{animation:flash .5s}
-@keyframes flash{50%{fill:#ff5252}}
-.maplabel{font-size:4px;font-weight:bold;fill:#222;text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:#fff;stroke-width:.8px}
+.mapwrap{position:relative;width:min(100%,calc((100dvh - 16rem) * 1.15));min-width:min(100%,16rem)}
+svg.map{display:block;width:100%;height:auto;max-height:56dvh;touch-action:none;background:var(--map-sea);border-radius:1rem;border:.2rem solid #fff;user-select:none}
+.region path{fill:var(--c);stroke:var(--map-border);stroke-width:var(--map-bw);vector-effect:non-scaling-stroke;stroke-linejoin:round;cursor:pointer;transition:filter .15s}
+.region:hover path{filter:brightness(1.12)}
+.region.right path{fill:var(--map-correct)!important}
+.region.target path{animation:glow .7s infinite alternate}
+.region.wrong path{animation:flashred .5s}
+@keyframes glow{from{fill:var(--c)}to{fill:var(--map-target);filter:drop-shadow(0 0 6px var(--map-target))}}
+@keyframes flashred{50%{fill:var(--map-wrong)}}
+.maplabel{font-weight:800;fill:var(--map-label);stroke:var(--map-outline);paint-order:stroke;text-anchor:middle;dominant-baseline:central;pointer-events:none;stroke-linejoin:round}
+.mapname{min-height:1.5em;font-size:clamp(1.1rem,4vmin,1.7rem);font-weight:bold;color:var(--accent)}
+.mapctl{position:absolute;right:.5rem;top:.5rem;display:flex;flex-direction:column;gap:.3rem}
+.mapctl button{min-height:0;width:2.5rem;height:2.5rem;padding:0;font-size:1.3rem;opacity:.9}
+.mapcredit{font-size:.65rem;opacity:.7}.mapcredit a{color:#cfd8ff}
+.maploading{opacity:.8}
 @media (max-height:480px){.task{padding-top:.4rem}.t-say{display:none}.map{max-height:60dvh}}
+.credits{font-size:.8rem;max-width:30rem}.credits a{color:#cfd8ff;overflow-wrap:anywhere}.credits p{margin:.3rem 0}
