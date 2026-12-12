@@ -6,6 +6,7 @@ import { Assets } from '../assets.js';
 import { MISSIONS, PLANNED } from '../missions.js';
 import { SPELLS } from '../spells.js';
 import { enemyRegistry } from '../enemies/index.js';
+import { RECHARGE, rechargeOf } from '../recharge.js';
 import { taskRegistry } from '../tasks/index.js';
 import { PHASES } from '../story.js';
 
@@ -50,6 +51,13 @@ export function validateAdventure(a) {
       ['playerStart', ...MISSIONS[m.type].requires(m)].forEach(t => { if (!COLLECTION[t](lv)) err.push(`level braucht ${t} (im Editor setzen)`); });
     }
     (lv.enemies || []).forEach(e => { if (!enemyRegistry.has(e.type || 'boggart')) err.push(`level.enemies: unbekannter Gegnertyp "${e.type}" (registriert: ${enemyRegistry.list().join(', ')})`); });
+    // Softlock-Schutz: Ein Level mit Zauber braucht Traumsand UND mindestens eine Aufladung, die verbrauchten Sand garantiert wieder beschafft
+    if (lv.spell) {
+      const rs = rechargeOf(lv), bad = rs.find(r => !RECHARGE[r.type]);
+      if (bad) err.push(`level.recharge: unbekannte Mechanik "${bad.type}" (vorhanden: ${Object.keys(RECHARGE).join(', ')})`);
+      else if (!rs.some(r => RECHARGE[r.type].guaranteesRefill)) err.push('level.recharge: keine Mechanik mit garantierter Aufladung (z. B. sandRespawn) – Softlock-Gefahr');
+      if (!(lv.sand || []).length) err.push('level mit Zauber braucht mindestens 1 Traumsand-Objekt (sonst ist der Zauber nie aufladbar)');
+    }
     if (lv.spell === undefined) warn.push('level.spell fehlt – im Editor "Kein Zauber" oder einen Zauber wählen');
     else if (lv.spell !== null && !SPELLS[lv.spell]) err.push(`level.spell "${lv.spell}" ist nicht im Zauberregister (spells.js): ${Object.keys(SPELLS).join(', ')}`);
   }

@@ -34,6 +34,8 @@ export const parisLevel = {
     { type: "cheese", x: 1850, y: 186 }
   ],
   sand: [],
-  checkpoints: [],
+  checkpoints: [
+    { x: 1250, y: 326 }
+  ],
   decorations: []
 };

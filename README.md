@@ -33,6 +33,13 @@ In der Story: `learningEvents: [{ phase, type, … }]` – beliebig viele. `phas
 - **Fähigkeiten** (`effects.js` → `grantAbility`): Zauber gewähren Fähigkeiten (`underwater`, `speedBoost`, `glide` …). Engine und Levelobjekte fragen nur `player.hasAbility('…')`, nie Zaubernamen. Neuer Zauber = Eintrag in `spells.js` mit `{ type: 'grantAbility', ability: '…' }`.
 - **Testlevel** "Der versunkene Schatz" (`schatz.story.js` + `schatz.level.js`, immer wählbar): hoher Aufstieg mit Traumsand, Wasserbecken, Unterwasserhöhle, Schatz nur mit Wasserdrache erreichbar.
 
+## Checkpoints & Zauber-Ressourcen (frustfrei, ohne Softlocks)
+- **Checkpoints** (Editor-Objekt "Checkpoint"): Berührung speichert Position, Missionsfortschritt (z. B. gesammelte Käse), Lebenspunkte, Punkte, Traumsand und Zauberstatus (inkl. Restzeit). Bei 0 Lebenspunkten gibt es KEINEN Level-Neustart: Respawn am letzten Checkpoint, sonst am Levelstart (Lebenspunkte mindestens `respawnMinHp`, danach kurze Unverwundbarkeit). Freiwilliger Neustart: Pause-Menü.
+- **Traumsand ist erneuerbar** – ein Zauber ist im Level mehrfach nutzbar. Aufladeverfahren stehen in `js/recharge.js` (getrennt von der Zauberlogik), Auswahl im Level: `recharge: ['sandRespawn', { type: 'enemySand', amount: 10 }]`.
+  - `sandRespawn` (Standard): Sand erscheint nur neu, wenn ALLE Sandobjekte eingesammelt sind UND kein Zauber aktiv ist UND kein Zauber bereit ist (kurze Verzögerung, Meldung "✨ Neuer Traumsand ist erschienen"). Weitere: `enemySand`, `checkpointSand`. Neue Mechanik = ein Eintrag in `RECHARGE`.
+- **Garantie gegen Softlocks:** Die Level-Prüfung verlangt bei einem Zauber mindestens ein Sandobjekt und mindestens eine Mechanik mit `guaranteesRefill` – so ist ein für die Mission nötiger Zauber immer wieder beschaffbar. Zusätzlich: Notausgang, wenn Heldi unter einem Dach im Wasser ohne Fähigkeit festhängt.
+- **HUD:** `✨ 35 / 50` · `✨ Bereit` · `✨ Aktiv` · `✨ Aufladen erforderlich` plus Zaubername (🌊 Wasserdrache).
+
 ## Level-Editor (nur Entwickler)
 Hauptmenü → 🛠️ oben rechts → Passwort (`EDITOR_CONFIG.password` in `js/config.js`; reine Client-Sperre). Werkzeug wählen → Karte anklicken (Raster 32 px), Rechtsklick entfernt, ✋ verschiebt, "Level testen", "Level exportieren" (erzeugt `js/levels/<id>.level.js`). Bestehende Level lassen sich über "Abenteuer laden…" bearbeiten.
 Neue Objekttypen: `js/editor/objectTypes.js`. Missionsarten/-felder/-regeln: `js/missions.js` (neuer Typ = ein Objekt). Zauber: `js/spells.js` + `js/effects.js` – erscheinen automatisch im Editor.

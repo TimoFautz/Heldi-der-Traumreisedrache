@@ -17,6 +17,7 @@ export const PLAYER_CONFIG = {
   knockback: 80,         // Rückstoß bei Boggart-Treffer (px)
   boggartSpeed: 100,     // Boggart-Patrouille (px/s)
   maxHp: 5,              // Lebenspunkte (Level kann mit level.maxHp überschreiben)
+  respawnMinHp: 3,       // nach dem Respawn mindestens so viele Lebenspunkte (verhindert Tod-Schleifen am Checkpoint)
   invulnTime: 1.0,       // Unverwundbarkeit nach Schaden (s) – Heldi blinkt
   knockbackSpeed: 640,   // Rückstoß-Impuls bei Gegnerschaden (px/s, klingt in ~0,3 s ab)
   // Wasser: mit Fähigkeit "underwater" schwimmen (langsam, fast schwerelos), sonst an die Oberfläche gedrückt
@@ -38,6 +39,7 @@ export const WORLD_CONFIG = {
 export const SPELL_CONFIG = {
   sandValue: 5,          // Traumsand pro eingesammeltem Sandhäufchen
   shakeThreshold: 15,    // Beschleunigungssprung (m/s²) zwischen zwei Sensor-Events = "kräftiges Schütteln"
+  sandRespawnDelay: 1.5, // (Standard der Mechanik sandRespawn, siehe recharge.js)
   shakeCooldown: 0.8     // Sekunden Pause zwischen zwei erkannten Schüttelbewegungen
 };
 /** Entwickler-Editor: Zugang und Raster. HINWEIS: reine Client-Sperre (steht im Quelltext) – kein echter Schutz. */

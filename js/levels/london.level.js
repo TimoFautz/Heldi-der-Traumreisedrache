@@ -57,6 +57,8 @@ export const londonLevel = {
   ],
   goal: { x: 2260, y: 300 },
   chaser: { x: 760, y: 350 },
-  checkpoints: [],
+  checkpoints: [
+    { x: 1400, y: 326 }
+  ],
   decorations: []
 };

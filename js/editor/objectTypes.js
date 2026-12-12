@@ -31,7 +31,7 @@ export const OBJECT_TYPES = {
   sand:        { label: 'Traumsand', icon: '✨', color: '#b388ff', collection: 'sand', w: 24, h: 24, anchor: 'bl' },
   goal:        { label: 'Endziel', icon: '🏁', color: '#fdd835', collection: 'goal', single: true, w: 50, h: 90, anchor: 'bl' },
   chaser:      { label: 'Fliehender Boggart (Start)', icon: '🏃', color: '#e57373', collection: 'chaser', single: true, w: 40, h: 40, anchor: 'bl' },
-  checkpoint:  { label: 'Kontrollpunkt', icon: '🚩', color: '#26a69a', collection: 'checkpoints', w: 32, h: 64, anchor: 'bl' },
+  checkpoint:  { label: 'Checkpoint', icon: '🚩', color: '#26a69a', collection: 'checkpoints', w: 32, h: 64, anchor: 'bl' },
   decoration:  { label: 'Dekoration', icon: '🌳', color: '#81c784', collection: 'decorations', w: 64, h: 64, anchor: 'bl', resizable: true,
                  extra: [{ key: 'key', label: 'Asset-Key', type: 'text', def: 'deco' }] }
 };

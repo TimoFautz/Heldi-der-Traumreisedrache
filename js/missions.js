@@ -6,6 +6,7 @@
  *   update(g, dt, m)   pro Physikschritt; ruft g.complete() (Mission erfüllt) bzw. g.hint(text) (Hinweisbanner)
  *   draw(ctx, g, m)    missionsspezifische Objekte zeichnen
  *   hud(g, m)          -> { count, text, go }   Zähler, Auftragstext, hervorheben?
+ *   snapshot(g) / restore(g, s)  (optional) Missionsfortschritt für Checkpoints speichern/laden
  *
  * NEUEN MISSIONSTYP ergänzen: Objekt mit diesen 6 Funktionen unter einem neuen Namen in MISSIONS eintragen –
  * Engine, Szenen und Abenteuerformat bleiben unverändert. Geplant (noch nicht implementiert): PLANNED.
@@ -35,7 +36,6 @@ export const MISSIONS = {
     },
     update(g, dt, m) {
       for (const c of g.items) if (!c.got && c.hits(g.player)) { c.got = true; g.collected++; g.score += 10; }
-      g.items = g.items.filter(c => !c.got);
       const done = g.collected >= g.total;
       if (done && m.returnToNpc === false) return g.complete();           // Ziel ohne Rückkehr zum NPC
       if (g.cd <= 0 && g.npc.hits(g.player)) {                             // NPC berührt
@@ -43,7 +43,10 @@ export const MISSIONS = {
         if (done) g.complete(); else g.hint(`Es fehlen noch ${g.total - g.collected} ${m.itemLabel || m.item}!`);
       }
     },
-    draw(ctx, g) { g.items.forEach(c => c.draw(ctx)); },
+    draw(ctx, g) { g.items.filter(c => !c.got).forEach(c => c.draw(ctx)); },
+    /** Checkpoint-Speicher: welche Missionsobjekte sind schon eingesammelt? */
+    snapshot: g => ({ got: g.items.map(c => !!c.got) }),
+    restore(g, s) { g.items.forEach((c, i) => { c.got = !!s.got[i]; }); g.collected = g.items.filter(c => c.got).length; },
     hud(g, m) {
       const done = g.collected >= g.total, label = m.itemLabel || m.item;
       return { count: `${m.icon || '⭐'} ${g.collected}/${g.total}`, go: done,
@@ -73,6 +76,8 @@ export const MISSIONS = {
       if (g.target.hits(g.player)) g.complete();
     },
     draw(ctx, g) { if (g.target !== g.npc) g.target.draw(ctx); },
+    snapshot: g => (g.target && g.target.fleeSpeed ? { x: g.target.x, t: g.target.t } : null),   // fliehender Boggart: Position merken
+    restore(g, s) { if (s && g.target && g.target.fleeSpeed) { g.target.x = s.x; g.target.t = s.t; } },
     hud(g, m) {
       const text = m.text || { boggart: 'Fange den Boggart!', npc: 'Lauf zum Ziel!' }[m.target] || 'Erreiche das Ziel!';
       return { count: `${m.icon || '📍'} ${pct(g)}%`, text, go: false };

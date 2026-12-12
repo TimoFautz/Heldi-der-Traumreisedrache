@@ -52,7 +52,8 @@ export const schatzLevel = {
   ],
   goal: { x: 2700, y: 1646 },
   checkpoints: [
-    { x: 840, y: 936 }
+    { x: 840, y: 936 },
+    { x: 1860, y: 936 }
   ],
   decorations: []
 };
