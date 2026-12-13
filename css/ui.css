@@ -53,7 +53,8 @@ svg.map{display:block;width:100%;height:auto;max-height:56dvh;touch-action:none;
 .region.wrong path{animation:flashred .5s}
 @keyframes glow{from{fill:var(--c)}to{fill:var(--map-target);filter:drop-shadow(0 0 6px var(--map-target))}}
 @keyframes flashred{50%{fill:var(--map-wrong)}}
-.maplabel{font-weight:800;fill:var(--map-label);stroke:var(--map-outline);paint-order:stroke;text-anchor:middle;dominant-baseline:central;pointer-events:none;stroke-linejoin:round}
+.maplabel text{font-weight:800;fill:var(--map-label);stroke:var(--map-outline);paint-order:stroke;stroke-linejoin:round;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.maplabel rect{fill:var(--map-plate);pointer-events:none}.maplabel{pointer-events:none}
 .mapname{min-height:1.5em;font-size:clamp(1.1rem,4vmin,1.7rem);font-weight:bold;color:var(--accent)}
 .mapctl{position:absolute;right:.5rem;top:.5rem;display:flex;flex-direction:column;gap:.3rem}
 .mapctl button{min-height:0;width:2.5rem;height:2.5rem;padding:0;font-size:1.3rem;opacity:.9}

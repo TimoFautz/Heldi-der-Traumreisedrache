@@ -4,12 +4,15 @@
  * Keine Änderung an Engine, SceneManager, HUD, Input oder Levelsystem nötig.
  */
 import { EFFECTS } from './effects.js';
+import { projectileRegistry } from './projectiles/index.js';
 
 export const SPELLS = {
   lightning: { id: 'lightning', name: 'Blitzdrache', icon: '⚡', cost: 50, duration: 4, color: '#ffe066',
                effects: [{ type: 'speedBoost', factor: 1.9 }, { type: 'grantAbility', ability: 'speedBoost' }] },
   water:     { id: 'water', name: 'Wasserdrache', icon: '🌊', cost: 50, duration: 30, color: '#4fc3f7',
                effects: [{ type: 'grantAbility', ability: 'underwater' }] },   // Heldi kann unter Wasser atmen, schwimmen, tauchen
+  combat:    { id: 'combat', name: 'Kampfdrache', icon: '⚔️', cost: 50, duration: 25, color: '#ff7043',
+               effects: [{ type: 'weapon', projectile: 'fireball', cooldown: 0.35 }, { type: 'grantAbility', ability: 'combat' }] },   // Feuerbälle (F / Angriffsbutton)
   wind:      { id: 'wind', name: 'Winddrache', icon: '🌪️', cost: 40, duration: 5, color: '#b2dfdb',
                effects: [{ type: 'speedBoost', factor: 1.35 }, { type: 'lowGravity', factor: 0.6 }, { type: 'grantAbility', ability: 'glide' }] }
 };
@@ -22,6 +25,7 @@ export function validateSpell(s) {
   if (!s.id || !s.name || !s.icon) return 'id, name und icon sind Pflicht';
   if (!(s.cost > 0) || !(s.duration > 0)) return 'cost und duration müssen > 0 sein';
   if (!Array.isArray(s.effects) || !s.effects.length) return 'effects fehlt';
+  const wp = s.effects.find(e => e.type === 'weapon' && !projectileRegistry.has(e.projectile)); if (wp) return `weapon: unbekanntes Projektil "${wp.projectile}" (${projectileRegistry.list().join(', ')})`;
   const bad = s.effects.find(e => !EFFECTS[e.type]);
   return bad ? `unbekannter Effekt "${bad.type}" (vorhanden: ${Object.keys(EFFECTS).join(', ')})` : null;
 }

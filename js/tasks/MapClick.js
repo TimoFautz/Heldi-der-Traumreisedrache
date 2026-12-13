@@ -51,9 +51,9 @@ export class MapClick extends Task {
     ui.body.querySelector('.prompt').textContent = d.prompt;
     const svg = ui.body.querySelector('svg'), nameBox = ui.body.querySelector('.mapname');
     // zentrale Farben (MAP_CONFIG.theme) als CSS-Variablen
-    Object.entries({ sea: T.sea, border: T.border, bw: T.borderWidth, correct: T.correct, wrong: T.wrong, target: T.target, label: T.label, outline: T.labelOutline })
+    Object.entries({ sea: T.sea, border: T.border, bw: T.borderWidth, correct: T.correct, wrong: T.wrong, target: T.target, label: T.label, outline: T.labelOutline, plate: T.plate })
       .forEach(([k, v]) => svg.style.setProperty('--map-' + k, v));
-    const regs = [...map.regions.values()].sort((a, b) => b.area - a.area), mapArea = vw * vh, fs = vw * M.labelFont * diff.fontScale, els = new Map();
+    const regs = [...map.regions.values()].sort((a, b) => b.area - a.area), mapArea = vw * vh, els = new Map();
     regs.forEach(r => {                                      // große Länder zuerst, kleine liegen oben (besser antippbar)
       const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'region'); g.dataset.id = r.id; g.style.setProperty('--c', diff.colorful ? T.palette[hash(r.id) % T.palette.length] : T.neutral);
       r.shapes.forEach(sh => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', sh); g.appendChild(p); });
@@ -62,26 +62,39 @@ export class MapClick extends Task {
       g.addEventListener('pointerenter', () => { if (diff.labels !== 'none' && !this.locked) nameBox.textContent = diff.labels === 'tap' ? r.label : '\u00a0'; });
       g.addEventListener('pointerleave', () => { nameBox.innerHTML = '&nbsp;'; });
     });
-    const label = (r, cls = '') => { const t = document.createElementNS(NS, 'text'); t.setAttribute('x', r.cx); t.setAttribute('y', r.cy); t.setAttribute('class', 'maplabel ' + cls);
-      t.setAttribute('font-size', fs); t.setAttribute('stroke-width', fs * 0.2); t.textContent = r.label; svg.appendChild(t); return t; };
+    // Beschriftung: Schriftgröße in BILDSCHIRM-Pixeln (mind. labelMinPx), unabhängig von Kartengröße und Zoom → auf Smartphones gut lesbar
+    const vbNow = () => svg.getAttribute('viewBox').split(' ').map(Number);
+    const fontUnits = () => { const [, , w] = vbNow(), px = Math.max(svg.clientWidth || 360, 200); return Math.max(vw * M.labelFont * diff.fontScale * 0.4, M.labelMinPx * diff.fontScale * w / px); };
+    const label = (r, cls = '') => {
+      const f = fontUnits(), w = r.label.length * f * 0.6 + f * 0.7, h = f * 1.25, g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'maplabel ' + cls);
+      if (M.labelStyle === 'plate') { const rc = document.createElementNS(NS, 'rect'); rc.setAttribute('x', r.cx - w / 2); rc.setAttribute('y', r.cy - h / 2); rc.setAttribute('width', w); rc.setAttribute('height', h); rc.setAttribute('rx', f * 0.3); g.appendChild(rc); }
+      const t = document.createElementNS(NS, 'text'); t.setAttribute('x', r.cx); t.setAttribute('y', r.cy); t.setAttribute('font-size', f); t.setAttribute('stroke-width', M.labelStyle === 'plate' ? 0 : f * 0.2); t.textContent = r.label; g.appendChild(t);
+      g.dataset.w = w; g.dataset.h = h; svg.appendChild(g); return g;
+    };
     this.label = label; this.els = els; this.svg = svg; this.map = map; this.target = target; this.diff = diff; this.nameBox = nameBox;
-    if (diff.labels === 'always') {                          // Dauer-Namen: Ziel zuerst, dann große Länder; überlappende Namen rücken auf oder entfallen (Land bleibt antippbar)
-      const placed = [], order = [target, ...regs.filter(r => r !== target)];
+    /** Dauer-Namen (easy): Ziel zuerst, dann große Länder; nur Länder im sichtbaren Ausschnitt; überlappende Namen rücken auf oder entfallen. Wird bei Zoom/Resize neu berechnet. */
+    this.layoutLabels = () => {
+      if (diff.labels !== 'always') return;
+      svg.querySelectorAll('.maplabel.perm').forEach(n => n.remove());
+      const [x, y, w, h] = vbNow(), placed = [], order = [target, ...regs.filter(r => r !== target)], f = fontUnits(), zoomed = w < vw * 0.99;
       order.forEach(r => {
-        if (r !== target && r.mainArea / mapArea < M.labelMinArea) return;
-        const bw = r.label.length * fs * 0.62 + fs * 0.3, bh = fs * 1.15;
-        for (const off of [0, 1.2 * fs, -1.2 * fs]) {
+        if (r !== target && !zoomed && r.mainArea / mapArea < M.labelMinArea) return;
+        if (r.cx < x || r.cx > x + w || r.cy < y || r.cy > y + h) return;
+        const bw = r.label.length * f * 0.6 + f * 0.7, bh = f * 1.25;
+        for (const off of [0, 1.3 * f, -1.3 * f]) {
           const cy = r.cy + off, b = { x0: r.cx - bw / 2, x1: r.cx + bw / 2, y0: cy - bh / 2, y1: cy + bh / 2 };
           if (placed.some(p => b.x0 < p.x1 && b.x1 > p.x0 && b.y0 < p.y1 && b.y1 > p.y0)) continue;
           placed.push(b); label({ ...r, cy }, 'perm'); return;
         }
       });
-    }
+    };
+    this.layoutLabels();
+    this.onResize = () => this.layoutLabels(); window.addEventListener('resize', this.onResize);
     this.initZoom(svg, ui.body.querySelector('.mapctl'), map.viewBox);
     if (d.preview) {                                         // Ziel leuchtet auf, Name erscheint – dann startet die Aufgabe
       this.locked = true; els.get(d.target).classList.add('target'); const t = label(target, 'temp');
       ui.feedback(d.previewText || `Das ist ${target.labelArt}!`, 'ok');
-      this.timers.push(setTimeout(() => { this.locked = false; els.get(d.target).classList.remove('target'); if (!t.classList.contains('perm')) t.remove(); ui.feedback('', ''); }, M.previewMs));
+      this.timers.push(setTimeout(() => { this.locked = false; els.get(d.target).classList.remove('target'); if (!t.classList.contains('perm')) t.remove(); this.layoutLabels && this.layoutLabels(); ui.feedback('', ''); }, M.previewMs));
     }
   }
   tap(r, ui, done) {
@@ -98,7 +111,7 @@ export class MapClick extends Task {
   }
   /** Zoom (＋ − ⟲) und Verschieben (Ziehen) – damit auch kleine Länder auf dem Handy gut antippbar sind. */
   initZoom(svg, ctl, vb0) {
-    let [x, y, w, h] = vb0; const apply = () => svg.setAttribute('viewBox', `${x} ${y} ${w} ${h}`);
+    let [x, y, w, h] = vb0; const apply = () => { svg.setAttribute('viewBox', `${x} ${y} ${w} ${h}`); this.layoutLabels(); };
     const zoom = f => { const cx = x + w / 2, cy = y + h / 2; w = Math.min(vb0[2], w * f); h = Math.min(vb0[3], h * f); x = Math.max(vb0[0], Math.min(vb0[0] + vb0[2] - w, cx - w / 2)); y = Math.max(vb0[1], Math.min(vb0[1] + vb0[3] - h, cy - h / 2)); apply(); };
     ctl.querySelector('[data-z=in]').onclick = () => zoom(0.65); ctl.querySelector('[data-z=out]').onclick = () => zoom(1.5);
     ctl.querySelector('[data-z=reset]').onclick = () => { [x, y, w, h] = vb0; apply(); };
@@ -110,5 +123,5 @@ export class MapClick extends Task {
     });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => svg.addEventListener(ev, () => { drag = null; setTimeout(() => { this.moved = false; }, 0); }));
   }
-  destroy() { this.dead = true; super.destroy(); }
+  destroy() { this.dead = true; if (this.onResize) window.removeEventListener('resize', this.onResize); super.destroy(); }
 }

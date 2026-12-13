@@ -36,10 +36,18 @@ In der Story: `learningEvents: [{ phase, type, … }]` – beliebig viele. `phas
 - **Gegner** (`js/enemies/`): Basisklasse `Enemy` (Position, Physik, HP, Schaden, Blinken), Verhalten in `behave()`. Typen: `boggart`, `bearwolf` (patrouilliert → entdeckt → verfolgt). **Neuer Gegner** = Klasse + eine Zeile `enemyRegistry.register('name', Klasse)` in `enemies/index.js`; Level nutzen ihn per `{ type: 'name', x, y }`, der Editor listet ihn automatisch.
 
 ## 2D-Welt, Kamera, Wasser, Fähigkeiten
-- **Kamera** (`game.js`): folgt Heldi horizontal UND vertikal mit exponentieller Glättung (`cameraFollowX/Y` in `config.js`), schaut beim Fallen leicht nach unten. Welten dürfen beliebig hoch/breit sein (Level `width`/`height`).
+- **Kamera** (`game.js`, `CAMERA_CONFIG` in `config.js`): folgt Heldi horizontal UND vertikal (Springen, Klettern, Fallen, Tauchen) und schaut in Laufrichtung voraus (`lookAheadDistance: 250`, auf schmalen Bildschirmen höchstens 30 % der Breite), `smoothing: 0.1` (zeitschrittunabhängig). Welten dürfen beliebig hoch/breit sein (Level `width`/`height`).
 - **Wasser** (`water: [{ x, y, w, h, requires? }]` im Level, Editor-Werkzeug "Wasser"): die Zone fordert eine FÄHIGKEIT (Standard `underwater`). Mit Fähigkeit: schwimmen/tauchen (Neigen = links/rechts, halten/tippen = aufwärts, langsamer und fast schwerelos). Ohne: Heldi wird an die Oberfläche gedrückt (kein Tauchen), kann aber am Rand herausspringen.
 - **Fähigkeiten** (`effects.js` → `grantAbility`): Zauber gewähren Fähigkeiten (`underwater`, `speedBoost`, `glide` …). Engine und Levelobjekte fragen nur `player.hasAbility('…')`, nie Zaubernamen. Neuer Zauber = Eintrag in `spells.js` mit `{ type: 'grantAbility', ability: '…' }`.
 - **Testlevel** "Der versunkene Schatz" (`schatz.story.js` + `schatz.level.js`, immer wählbar): hoher Aufstieg mit Traumsand, Wasserbecken, Unterwasserhöhle, Schatz nur mit Wasserdrache erreichbar.
+
+## Kampfmodus, Projektile, Spawner
+- **Kampfdrache** (`spells.js`): Effekt `weapon` → Fähigkeit `rangedAttack`; Taste **F** / mobiler **Angriffsbutton** (erscheint nur mit Waffen-Zauber) schießt das Projektil `fireball` in Blickrichtung. Aktivierung wie jeder Zauber (Traumsand, R / Schütteln).
+- **Projektilsystem** (`js/projectiles/`): Definitionen als reine Daten in `defs.js` (`team`, `speed`, `damage`, `gravity`, `life`, `pierce`, optionale Haken `update`/`onHit`). Regeln nur nach Team: `player`-Projektile treffen Gegner und **nie Heldi**, `enemy`-Projektile treffen Heldi (Schaden, Rückstoß, Unverwundbarkeit); alle enden an Hindernissen. Neues Projektil = Eintrag in `defs.js` (Eis, Sternenmagie, Bossangriff …).
+- **Schießende Gegner** (jeder Gegnertyp): im Level `{ type: 'boggart', canShoot: true, shootCooldown: 3000, projectile?: 'slimeProjectile' }` (Editor: Felder am Gegner) – erkennen → zielen (❗) → schießen.
+- **PlayerSpawner**: Editor-Werkzeug, Leveldatei `playerSpawn: { x, y }`; Heldi startet exakt dort.
+- Demo: Abenteuer "Die Schleimschlacht" (`kampf.story.js` + `kampf.level.js`).
+- **Kartenbeschriftung (mobile first):** Namen sind mindestens `MAP_CONFIG.labelMinPx` (15 px) groß – unabhängig von Kartengröße und Zoom –, weiß mit schwarzer Umrandung (`labelStyle: 'outline'`) oder auf dunklem Namensschild (`'plate'`). Beim Zoomen/Drehen werden die Namen neu verteilt.
 
 ## Checkpoints & Zauber-Ressourcen (frustfrei, ohne Softlocks)
 - **Checkpoints** (Editor-Objekt "Checkpoint"): Berührung speichert Position, Missionsfortschritt (z. B. gesammelte Käse), Lebenspunkte, Punkte, Traumsand und Zauberstatus (inkl. Restzeit). Bei 0 Lebenspunkten gibt es KEINEN Level-Neustart: Respawn am letzten Checkpoint, sonst am Levelstart (Lebenspunkte mindestens `respawnMinHp`, danach kurze Unverwundbarkeit). Freiwilliger Neustart: Pause-Menü.

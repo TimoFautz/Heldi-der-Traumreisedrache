@@ -15,7 +15,7 @@ export const parisLevel = {
     { x: 1800, y: 250, w: 140, h: 14 }
   ],
   obstacles: [],
-  playerStart: { x: 120, y: 350 },
+  playerSpawn: { x: 120, y: 350 },
   npcs: [
     { key: "merchant", label: "Käsehändler", x: 40, y: 326 }
   ],

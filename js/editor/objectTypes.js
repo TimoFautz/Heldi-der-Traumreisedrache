@@ -10,6 +10,7 @@
  *  solid             true = andere Objekte dürfen nicht darin liegen (Warnung)
  */
 import { enemyRegistry } from '../enemies/index.js';
+import { projectileRegistry } from '../projectiles/index.js';
 
 export const OBJECT_TYPES = {
   platform:    { label: 'Plattform', icon: '▬', color: '#8a5a2b', collection: 'platforms', w: 128, h: 32, anchor: 'tl', resizable: true, solid: true,
@@ -17,13 +18,16 @@ export const OBJECT_TYPES = {
   obstacle:    { label: 'Hindernis', icon: '📦', color: '#8d6e63', collection: 'obstacles', w: 50, h: 40, anchor: 'bl', resizable: true, solid: true },
   water:       { label: 'Wasser (WaterZone)', icon: '🌊', color: '#4fc3f7', alpha: 0.45, collection: 'water', w: 160, h: 96, anchor: 'tl', resizable: true,
                  extra: [{ key: 'requires', label: 'Benötigte Fähigkeit', type: 'text', def: 'underwater', omitDefault: true }] },   // ohne Fähigkeit: an der Oberfläche; mit: tauchen
-  playerStart: { label: 'Spielerstart', icon: '🐉', color: '#4cd964', collection: 'playerStart', single: true, w: 48, h: 40, anchor: 'bl' },
+  playerSpawn: { label: 'PlayerSpawner', icon: '🐉', color: '#4cd964', collection: 'playerSpawn', single: true, w: 48, h: 40, anchor: 'bl' },
   npc:         { label: 'Händler', icon: '🧑', color: '#c78a4b', collection: 'npcs', w: 50, h: 64, anchor: 'bl',
                  extra: [{ key: 'key', label: 'Asset-Key', type: 'text', def: 'merchant' }, { key: 'label', label: 'Name', type: 'text', def: 'Händler' }] },
   enemy:       { label: 'Gegner', icon: '👺', color: '#c0392b', collection: 'enemies', w: 40, h: 40, anchor: 'bl',
                  size: o => { const d = enemyRegistry.defaults(o.enemyType); return { w: d.w, h: d.h }; },   // Größe je Gegnertyp (Register)
                  extra: [{ key: 'enemyType', exportAs: 'type', label: 'Gegnertyp', type: 'select', options: () => enemyRegistry.list(), def: 'boggart' },
-                         { key: 'range', label: 'Patrouille (px)', type: 'number', def: 192 }] },
+                         { key: 'range', label: 'Patrouille (px)', type: 'number', def: 192 },
+                         { key: 'canShoot', label: 'Kann schießen', type: 'checkbox', def: false, omitDefault: true },
+                         { key: 'shootCooldown', label: 'Schuss-Abklingzeit (ms)', type: 'number', def: 3000, omitDefault: true },
+                         { key: 'projectile', label: 'Projektil (leer = Standard)', type: 'select', options: () => ['', ...projectileRegistry.list().filter(t => projectileRegistry.get(t).team === 'enemy')], def: '', omitDefault: true }] },
   hazard:      { label: 'Falle (Schaden)', icon: '⚠️', color: '#ff7043', collection: 'hazards', w: 48, h: 24, anchor: 'bl', resizable: true,
                  extra: [{ key: 'damage', label: 'Schaden', type: 'number', def: 1 }] },
   item:        { label: 'Sammelobjekt', icon: '🧀', color: '#ffd93b', collection: 'items', w: 34, h: 34, anchor: 'bl',

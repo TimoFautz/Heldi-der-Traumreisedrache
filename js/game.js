@@ -1,6 +1,7 @@
 /**
  * game.js – Zweck: Generische Spielwelt (Seitenscroller) und Game-Loop. Inhalte kommen aus adventure.level (*.level.js);
  * das Missionsziel liefert missions.js, Gegner das Gegner-Register (enemies/), Zauber spells.js/effects.js.
+ * Projektile (js/projectiles/): generisch aus dem Register; Heldis Feuerbälle (team 'player') treffen Gegner, nie Heldi; Gegnerschleim (team 'enemy') trifft Heldi.
  * Klare Trennung der Objektarten:
  *   Hindernisse/Plattformen (solids)  blockieren Bewegung (physics.js) – kein Schaden, kein Rückstoß
  *   Gegner & Gefahren                 verursachen Schaden (damage) – Lebenspunkte, Unverwundbarkeit, Blinken
@@ -17,7 +18,9 @@ import { MISSIONS } from './missions.js';
 import { SPELLS } from './spells.js';
 import { RECHARGE, rechargeOf } from './recharge.js';
 import { EFFECTS } from './effects.js';
-import { WORLD_CONFIG as W, PLAYER_CONFIG as C, SPELL_CONFIG as SC } from './config.js';
+import { WORLD_CONFIG as W, PLAYER_CONFIG as C, SPELL_CONFIG as SC, CAMERA_CONFIG as CC } from './config.js';
+import { Projectile } from './projectiles/Projectile.js';
+import { projectileRegistry } from './projectiles/index.js';
 
 export class Game {
   /** @param {HTMLCanvasElement} canvas @param {Input} input @param {{onHud:Function,onComplete:Function,onHint:Function}} cb */
@@ -53,10 +56,11 @@ export class Game {
     this.maxHp = lv.maxHp ?? C.maxHp; this.hp = this.maxHp;
     // Zauber & Traumsand: nur wenn das Level einen Zauber definiert
     this.spell = lv.spell ? SPELLS[lv.spell] : null; this.sand = 0; this.active = []; this.castT = 0;
-    this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1 }; this.abilities = new Set();
+    this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1, weapon: null }; this.abilities = new Set();
     this.sandItems = this.spell ? L.sand.map(s => new Collectible(s.x, s.y, 'dreamsand', 24)) : [];
     // Aufladen: Mechaniken aus dem Level (Standard sandRespawn), völlig getrennt von der Zauberlogik
     this.recharge = this.spell ? rechargeOf(lv).map(c => ({ def: RECHARGE[c.type], cfg: { ...RECHARGE[c.type].defaults, ...c }, st: {} })) : [];
+    this.projectiles = []; this.attackCd = 0; this.lookX = 0;
     this.toastCool = 0; this.floatT = 0; this.trapX = 0; this.deaths = 0;
     this.score = 0; this.hitT = 0; this.cd = 1; this.acc = 0; this.finished = false;
     this.mission.setup(this, this.m); this.snapCamera();
@@ -92,7 +96,7 @@ export class Game {
   respawnAtSave(msg) {
     const sv = this.lastSave, p = this.player; this.restoreSnapshot(sv.state);
     this.hp = Math.max(sv.state.hp, Math.min(this.maxHp, C.respawnMinHp));
-    p.x = sv.x; p.y = sv.y; p.vy = 0; p.knock = 0; this.hitT = C.invulnTime * 2; this.cd = 1; this.snapCamera();
+    this.projectiles = []; p.x = sv.x; p.y = sv.y; p.vy = 0; p.knock = 0; this.hitT = C.invulnTime * 2; this.cd = 1; this.snapCamera();
     if (msg) this.cb.onHint(msg); this.cb.onHud(this);
   }
   /** Lebenspunkte 0: kein Level-Neustart, sondern Respawn am letzten Checkpoint bzw. am Levelstart. */
@@ -117,7 +121,7 @@ export class Game {
     const active = this.active.length > 0, ready = this.sand >= this.spell.cost && !active;
     const empty = this.sandItems.length > 0 && this.sandItems.every(x => x.got);
     // status: active (läuft) · ready (bereit) · recharge (Sand weg, Aufladen erforderlich) · charging (sammeln, x / Kosten)
-    return { spell: this.spell, sand: this.sand, active, remaining: Math.max(0, this.castT), ready, status: active ? 'active' : ready ? 'ready' : empty ? 'recharge' : 'charging' };
+    return { spell: this.spell, sand: this.sand, active, remaining: Math.max(0, this.castT), ready, weapon: this.mods.weapon, status: active ? 'active' : ready ? 'ready' : empty ? 'recharge' : 'charging' };
   }
   cast() {
     this.sand -= this.spell.cost; this.castT = this.spell.duration;
@@ -126,13 +130,44 @@ export class Game {
   }
   /** Multiplikatoren UND Fähigkeiten aus den aktiven Zaubereffekten neu berechnen (ohne Zauber: Standardwerte, keine Fähigkeiten). */
   applyEffects(dt) {
-    this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1 }; this.abilities = new Set(); this.player.abilities = this.abilities;
+    this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1, weapon: null }; this.abilities = new Set(); this.player.abilities = this.abilities;
     if (!this.active.length) return;
     this.castT -= dt;
     this.active.forEach(a => { a.h.modify && a.h.modify(this.mods, a.p, this.abilities); a.h.update && a.h.update(this, dt, a.p); });
-    if (this.castT <= 0) { this.active.forEach(a => a.h.end && a.h.end(this, a.p)); this.active = []; this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1 }; this.abilities = new Set(); this.player.abilities = this.abilities; }
+    if (this.castT <= 0) { this.active.forEach(a => a.h.end && a.h.end(this, a.p)); this.active = []; this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1, weapon: null }; this.abilities = new Set(); this.player.abilities = this.abilities; }
   }
   hasAbility(name) { return this.abilities.has(name); }
+  /** Projektil erzeugen (Heldi oder Gegner) – Typ und Werte kommen aus der Projektil-Definition. */
+  spawnProjectile(def, o) { this.projectiles.push(new Projectile(def, o)); }
+  /** Heldis Fernangriff (Zauber-Effekt "weapon"): fliegt in Blickrichtung, deutlich schneller als Heldi. */
+  fire(weapon) {
+    const def = projectileRegistry.get(weapon.projectile), p = this.player; if (!def) return;
+    const dir = p.facing || 1; this.attackCd = weapon.cooldown;
+    this.spawnProjectile(def, { x: dir > 0 ? p.x + p.w : p.x - def.w, y: p.y + p.h / 2 - def.h / 2, vx: dir * def.speed, vy: 0 });
+  }
+  /**
+   * Projektile bewegen und Kollisionen auflösen (nur nach Teams – kein Sonderfall für einzelne Projektile):
+   *  - an festen Objekten (Wände/Plattformen, nicht oneWay) und am Boden enden alle Projektile
+   *  - team 'player': trifft Gegner (Lebenspunkte -= damage), hat NIE Kollision mit Heldi
+   *  - team 'enemy':  trifft Heldi (Schaden, Rückstoß, Unverwundbarkeit), nie andere Gegner
+   */
+  updateProjectiles(dt) {
+    const p = this.player, hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    for (const pr of this.projectiles) {
+      pr.update(dt, this); if (pr.dead) continue;
+      if (pr.y + pr.h >= this.groundY || this.solids.some(s => !s.oneWay && hit(pr, s))) { pr.dead = true; if (pr.def.onHit) pr.def.onHit(pr, null, this); continue; }
+      if (pr.team === 'player') {
+        for (const e of this.enemies) {
+          if (e.dead || !hit(pr, e)) continue;
+          if (e.hurt(pr.def.damage)) { this.score += e.dead ? 30 : 10; if (e.dead) this.emit('enemyDefeated', { enemy: e }); if (pr.def.onHit) pr.def.onHit(pr, e, this); if (!pr.def.pierce) { pr.dead = true; break; } }
+        }
+      } else if (hit(pr, p)) {
+        if (this.hitT <= 0) this.damage(pr.def.damage, pr.x + pr.w / 2);
+        if (pr.def.onHit) pr.def.onHit(pr, p, this); pr.dead = true;
+      }
+    }
+    this.projectiles = this.projectiles.filter(x => !x.dead);
+  }
   /**
    * Umgebungs-Hilfen gegen Frust/Softlocks: (1) Hinweis, wenn Heldi ohne Fähigkeit im Wasser treibt;
    * (2) Notausgang: steckt Heldi >6 s unter einem Dach (Wasserzone ohne Fähigkeit) fest, geht es zum letzten Speicherpunkt.
@@ -148,20 +183,22 @@ export class Game {
   }
   /** Wasserzone, in der Heldis Mittelpunkt liegt (oder null). */
   waterAt(p) { const cx = p.x + p.w / 2, cy = p.y + p.h / 2; return this.water.find(z => cx >= z.x && cx <= z.x + z.w && cy >= z.y && cy <= z.y + z.h) || null; }
-  /** Kamera-Zielposition: Heldi im Blick (horizontal 40 %, vertikal 55 %), beim Fallen etwas nach unten vorausschauen. */
+  /** Kamera-Zielposition: Heldi in der Mitte, dazu Vorausschau in Laufrichtung (this.lookX) – Gegner erscheinen früher im Bild. Vertikal: folgt bei hohen Welten. */
   camTarget() {
     const p = this.player, H = this.H;
-    const tx = Math.max(0, Math.min(Math.max(0, this.world - this.viewW), p.x + p.w / 2 - this.viewW * 0.4));
+    const tx = Math.max(0, Math.min(Math.max(0, this.world - this.viewW), p.x + p.w / 2 + this.lookX - this.viewW / 2));
     const ty = H <= this.viewH ? -(this.viewH - H)                      // niedrige Welt: unten ausgerichtet
-      : Math.max(0, Math.min(H - this.viewH, p.y + p.h / 2 - this.viewH * 0.55 + Math.max(-60, Math.min(120, p.vy * C.cameraLookDown))));
+      : Math.max(0, Math.min(H - this.viewH, p.y + p.h / 2 - this.viewH * CC.anchorY + Math.max(-60, Math.min(120, p.vy * CC.lookDown))));
     return { tx, ty };
   }
-  snapCamera() { const t = this.camTarget(); this.camX = t.tx; this.camY = t.ty; }
-  /** Weiches Folgen (exponentielle Glättung, zeitschrittunabhängig): kein hektisches Springen der Ansicht. */
+  lookDistance() { return Math.min(CC.lookAheadDistance, this.viewW * CC.lookAheadMax); }   // auf schmalen Bildschirmen weniger Vorausschau
+  snapCamera() { this.lookX = (this.player.facing || 1) * this.lookDistance(); const t = this.camTarget(); this.camX = t.tx; this.camY = t.ty; }
+  /** Weiches Folgen (zeitschrittunabhängig umgerechnet aus CAMERA_CONFIG.smoothing): kein hektisches Springen der Ansicht. */
   updateCamera(dt) {
+    const f = s => 1 - Math.pow(1 - s, dt * 60);
+    this.lookX += ((this.player.facing || 1) * this.lookDistance() - this.lookX) * f(CC.lookSmoothing);
     const t = this.camTarget();
-    this.camX += (t.tx - this.camX) * (1 - Math.exp(-C.cameraFollowX * dt));
-    this.camY += (t.ty - this.camY) * (1 - Math.exp(-C.cameraFollowY * dt));
+    this.camX += (t.tx - this.camX) * f(CC.smoothing); this.camY += (t.ty - this.camY) * f(CC.smoothingY);
   }
   loop(now, id) {
     if (!this.running || id !== this.loopId) return;
@@ -187,6 +224,8 @@ export class Game {
     const zone = this.waterAt(p), swim = !!zone && p.hasAbility(zone.requires || 'underwater');
     const env = { mode: !zone ? 'air' : swim ? 'swim' : 'float', zone, held: !!this.input.jumpHeld };
     this.envWatch(dt, env);
+    this.attackCd = Math.max(0, this.attackCd - dt);
+    if (this.input.consumeAttack && this.input.consumeAttack() && this.mods.weapon && this.attackCd <= 0) this.fire(this.mods.weapon);   // Fernangriff nur mit Waffen-Zauber
     if (this.input.consumeJump()) p.jump(this.mods, env);
     p.update(dt, this.input.direction, this.solids, this.world, this.mods, env);   // Wände/Plattformen blockieren nur
     this.hitT = Math.max(0, this.hitT - dt); this.cd = Math.max(0, this.cd - dt);
@@ -198,6 +237,7 @@ export class Game {
       else if (e.damage > 0) this.damage(e.damage, e.x + e.w / 2);
     }
     this.enemies = this.enemies.filter(e => !e.dead);
+    this.updateProjectiles(dt);
     for (const h of this.hazards) if (h.hits(p)) this.damage(h.damage, h.x + h.w / 2);   // Fallen
     if (this.finished) return;
     for (const c of this.checkpoints) if (!c.on && c.hits(p)) this.saveAt(c);                // Checkpoint: Fortschritt speichern
@@ -219,7 +259,7 @@ export class Game {
     this.platforms.forEach(pl => { ctx.fillStyle = pl.oneWay ? '#c49a6c' : '#8a5a2b'; ctx.fillRect(pl.x, pl.y, pl.w, pl.h); });
     this.checkpoints.forEach(c => { ctx.globalAlpha = c.on ? 1 : 0.5; if (c === this.lastSave.cp) { ctx.shadowColor = '#fff176'; ctx.shadowBlur = 25; } c.draw(ctx); ctx.shadowBlur = 0; ctx.globalAlpha = 1; });   // aktiver Checkpoint leuchtet
     this.obstacles.forEach(o => o.draw(ctx)); this.hazards.forEach(h => h.draw(ctx)); this.npc.draw(ctx); this.mission.draw(ctx, this, this.m);
-    this.enemies.forEach(e => e.draw(ctx)); this.sandItems.filter(si => !si.got).forEach(si => si.draw(ctx));
+    this.enemies.forEach(e => e.draw(ctx)); this.projectiles.forEach(pr => pr.draw(ctx)); this.sandItems.filter(si => !si.got).forEach(si => si.draw(ctx));
     if (this.hitT > 0) ctx.globalAlpha = Math.floor(this.hitT * 10) % 2 ? 0.3 : 1;                // Blinken in der Unverwundbarkeit
     if (this.active.length) { ctx.shadowColor = this.spell.color; ctx.shadowBlur = 30; }           // Zauber-Aura (Farbe aus der Definition)
     p.draw(ctx); ctx.shadowBlur = 0;

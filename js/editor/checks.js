@@ -17,7 +17,7 @@ export function checkLevel(model) {
   const name = o => { const same = model.objects.filter(x => x.type === o.type), n = same.indexOf(o) + 1;
     return `${o.type === 'item' ? (o.itemType === m.item && m.itemLabel ? m.itemLabel : o.itemType) : T[o.type].label} ${same.length > 1 ? n : ''}`.trim(); };
   // 1) Pflichtobjekte
-  [...new Set(['playerStart', ...(M ? M.requires(m) : [])])].forEach(t => { if (!by(t).length) out.push(`Warnung: ${T[t].label} fehlt.`); });
+  [...new Set(['playerSpawn', ...(M ? M.requires(m) : [])])].forEach(t => { if (!by(t).length) out.push(`Warnung: ${T[t].label} fehlt.`); });
   if (M) out.push(...M.editorCheck(model, m).map(t => `Warnung: ${t}`));
   // 2) Objekte in festen Objekten / im Boden / außerhalb
   const solids = model.objects.filter(o => T[o.type].solid);
@@ -45,7 +45,7 @@ export function checkLevel(model) {
   // 4) Erreichbarkeit (Schätzung): Oberflächen = Boden, Plattformen, Hindernisse; Sprunghöhe/-weite aus der aktuellen Physik
   const jh = C.jumpForce ** 2 / (2 * C.gravity) * 0.9, jd = C.moveSpeed * (2 * C.jumpForce / C.gravity) * 0.9;
   const surf = [{ x1: 0, x2: model.width, y: gy }, ...solids.map(s => ({ x1: s.x, x2: s.x + s.w, y: s.y }))];
-  const start = by('playerStart')[0];
+  const start = by('playerSpawn')[0];
   if (start) {
     const under = surf.filter(s => start.x + 24 > s.x1 && start.x < s.x2 && s.y >= start.y + 38).sort((a, b) => a.y - b.y)[0] || surf[0];
     const seen = new Set([under]), q = [under];

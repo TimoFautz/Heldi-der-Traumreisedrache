@@ -14,13 +14,16 @@ import { weltraumStory } from '../stories/weltraum.story.js';
 import { weltraumLevel } from '../levels/weltraum.level.js';
 import { schatzStory } from '../stories/schatz.story.js';
 import { schatzLevel } from '../levels/schatz.level.js';
+import { kampfStory } from '../stories/kampf.story.js';
+import { kampfLevel } from '../levels/kampf.level.js';
 
 export const ADVENTURE_LIST = [
   { id: 'paris',    story: parisStory,    level: parisLevel },
   { id: 'london',   story: londonStory,   level: londonLevel },
   { id: 'aegypten', story: aegyptenStory, level: aegyptenLevel },
   { id: 'weltraum', story: weltraumStory, level: weltraumLevel },
-  { id: 'schatz',   story: schatzStory,   level: schatzLevel, alwaysOpen: true }   // Technik-Demo (Wasser, Kamera): immer wählbar
+  { id: 'schatz',   story: schatzStory,   level: schatzLevel, alwaysOpen: true },   // Technik-Demo (Wasser, Kamera): immer wählbar
+  { id: 'kampf',    story: kampfStory,    level: kampfLevel, alwaysOpen: true }     // Technik-Demo (Kampfdrache, Projektile, PlayerSpawner)
 ];
 /** Laufzeit-Abenteuer: { id, title, story, level } */
 export const ADVENTURES = ADVENTURE_LIST.map(e => ({ id: e.id, title: e.story.title, story: e.story, level: e.level, alwaysOpen: !!e.alwaysOpen })).filter(validateAdventure);

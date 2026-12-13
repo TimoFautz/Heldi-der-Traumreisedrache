@@ -23,10 +23,10 @@ export function makeObject(model, type, x, y) {
 export function modelFromAdventure(adv) {
   const lv = adv.level, S = normalizeLevel(lv), gy = S.groundY, objs = [];
   const add = (type, o, extra = {}) => objs.push({ type, x: o.x, y: o.y, ...(OBJECT_TYPES[type].resizable ? { w: o.w, h: o.h } : {}), ...extra });
-  add('playerStart', S.start || { x: 120, y: gy - 40 });
+  add('playerSpawn', S.start || { x: 120, y: gy - 40 });
   S.platforms.forEach(p => add('platform', p, { oneWay: !!p.oneWay })); S.obstacles.forEach(o => add('obstacle', o));
   if (S.npc) add('npc', S.npc, { key: S.npc.key, label: S.npc.label });
-  S.enemies.forEach(e => add('enemy', e, { range: e.max - e.min, enemyType: e.type }));
+  S.enemies.forEach(e => add('enemy', e, { range: e.max - e.min, enemyType: e.type, canShoot: !!e.canShoot, shootCooldown: e.shootCooldown ?? 3000, projectile: e.projectile || '' }));
   S.hazards.forEach(h => add('hazard', h, { damage: h.damage }));
   S.water.forEach(w => add('water', w, { requires: w.requires || 'underwater' }));
   S.items.forEach(i => add('item', i, { itemType: i.type })); S.sand.forEach(s => add('sand', s));

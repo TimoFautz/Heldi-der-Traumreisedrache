@@ -7,11 +7,12 @@ import { MISSIONS, PLANNED } from '../missions.js';
 import { SPELLS } from '../spells.js';
 import { enemyRegistry } from '../enemies/index.js';
 import { RECHARGE, rechargeOf } from '../recharge.js';
+import { projectileRegistry } from '../projectiles/index.js';
 import { taskRegistry } from '../tasks/index.js';
 import { PHASES } from '../story.js';
 
 const BUILTIN_SPEAKERS = ['Heldi', 'Jonah', 'Boggart', 'Erzähler'];
-const COLLECTION = { playerStart: lv => lv.playerStart, npc: lv => lv.npcs && lv.npcs[0], goal: lv => lv.goal, chaser: lv => lv.chaser };
+const COLLECTION = { playerSpawn: lv => lv.playerSpawn, npc: lv => lv.npcs && lv.npcs[0], goal: lv => lv.goal, chaser: lv => lv.chaser };
 
 /** @returns {boolean} true, wenn Story UND Level zusammen spielbar sind */
 export function validateAdventure(a) {
@@ -48,8 +49,9 @@ export function validateAdventure(a) {
     else if (!MISSIONS[m.type]) err.push(`Missionstyp "${m.type}" unbekannt (erlaubt: ${Object.keys(MISSIONS).join(', ')})`);
     else {
       const e = MISSIONS[m.type].validate(m); if (e) err.push(e);
-      ['playerStart', ...MISSIONS[m.type].requires(m)].forEach(t => { if (!COLLECTION[t](lv)) err.push(`level braucht ${t} (im Editor setzen)`); });
+      ['playerSpawn', ...MISSIONS[m.type].requires(m)].forEach(t => { if (!COLLECTION[t](lv)) err.push(`level braucht ${t} (im Editor setzen)`); });
     }
+    (lv.enemies || []).forEach(e => { if (e.canShoot && e.projectile && !projectileRegistry.has(e.projectile)) err.push(`level.enemies: unbekanntes Projektil "${e.projectile}" (registriert: ${projectileRegistry.list().join(', ')})`); if (e.canShoot && !(e.shootCooldown >= 200 || e.shootCooldown === undefined)) err.push('level.enemies: shootCooldown in Millisekunden angeben (mindestens 200)'); });
     (lv.enemies || []).forEach(e => { if (!enemyRegistry.has(e.type || 'boggart')) err.push(`level.enemies: unbekannter Gegnertyp "${e.type}" (registriert: ${enemyRegistry.list().join(', ')})`); });
     // Softlock-Schutz: Ein Level mit Zauber braucht Traumsand UND mindestens eine Aufladung, die verbrauchten Sand garantiert wieder beschafft
     if (lv.spell) {
@@ -88,6 +90,7 @@ export function prepareAdventure(a) {
   new Set((lv.items || []).map(i => i.type)).forEach(t => jobs.push(Assets.register(t, { color: '#ffd93b', label: t })));
   (lv.decorations || []).forEach(d => jobs.push(Assets.register(d.key || 'deco', { color: '#81c784', label: d.key || 'Deko' })));
   new Set((lv.enemies || []).map(e => e.type || 'boggart')).forEach(t => { const d = enemyRegistry.defaults(t); jobs.push(Assets.register(d.key, { color: d.color, shape: 'circle', label: d.label })); });
+  projectileRegistry.list().forEach(t => { const d = projectileRegistry.get(t); jobs.push(Assets.register(d.key, { color: d.color, shape: 'circle', label: d.label })); });   // Projektil-Grafiken (Platzhalter/echte Bilder)
   if (lv.spell) jobs.push(Assets.register('dreamsand', { color: '#b388ff', shape: 'circle', label: '✨' }));   // Traumsand nur mit Zauber
   MISSIONS[lv.mission.type].assets(lv.mission).forEach(x => jobs.push(Assets.register(x.key, x.def)));
   return Promise.all(jobs);

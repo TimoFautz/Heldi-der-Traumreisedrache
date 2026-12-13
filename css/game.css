@@ -21,3 +21,6 @@
 .spellhud button{pointer-events:auto;margin-top:.3rem;min-height:0;padding:.3em .8em}
 /* Lebenspunkte */
 .hearts{position:absolute;top:calc(var(--sat) + 2.3rem);left:calc(var(--sal) + .6rem);font-size:clamp(.9rem,3.2vmin,1.4rem);letter-spacing:.05em;text-shadow:0 2px 3px #000;pointer-events:none}
+
+/* Angriffsbutton (nur Handy, nur mit Waffen-Zauber) */
+.atk{position:absolute;right:calc(var(--sar) + 1rem);bottom:calc(var(--sab) + 8rem);width:clamp(3.8rem,19vmin,6.2rem);height:clamp(3.8rem,19vmin,6.2rem);padding:0;border-radius:50%;font-size:2rem;background:#ff7043;box-shadow:0 .25em 0 #b23c17;touch-action:none;z-index:6}

@@ -20,7 +20,7 @@ export const londonLevel = {
     { x: 1650, y: 350, w: 60, h: 40 },
     { x: 2050, y: 340, w: 50, h: 50 }
   ],
-  playerStart: { x: 120, y: 350 },
+  playerSpawn: { x: 120, y: 350 },
   npcs: [
     { key: "warden", label: "Aufseher", x: 40, y: 326 }
   ],

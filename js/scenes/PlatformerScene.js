@@ -13,6 +13,7 @@ export class PlatformerScene extends Scene {
       <div class="hud"><span class="count"></span><span class="mission"></span><button class="pause">⏸</button></div>
       <div class="spellhud hidden"><div class="sand"></div><div class="sname"></div><small class="shint"></small><button class="cast hidden">✨ Zauber</button></div>
       <div class="pad hidden"><button data-dir="-1">◀</button><button data-dir="1">▶</button></div><div class="banner hidden"></div>
+      <button class="atk hidden" aria-label="Angriff">🔥</button>
       <section class="screen pause hidden"><h2>Pause</h2><button class="resume">Weiter</button><button class="restart secondary">Level neu starten</button><button class="secondary quit">Zum Menü</button></section>`;
   }
   async start() {
@@ -27,6 +28,7 @@ export class PlatformerScene extends Scene {
     q('.resume').onclick = () => { this.game.setPaused(false); q('.screen.pause').classList.add('hidden'); };
     q('.restart').onclick = () => { q('.screen.pause').classList.add('hidden'); this.game.start(adventure); };   // Level ganz neu beginnen (nur freiwillig im Pause-Menü)
     q('.quit').onclick = () => this.finish({ quit: true });
+    q('.atk').onpointerdown = e => { e.preventDefault(); input.attackQueued = true; };                 // Angriffsbutton (Handy)
     q('.cast').onclick = () => { input.spellQueued = true; };          // Fallback-Button (Handy ohne Bewegungssensor)
     this.showCast = Input.isTouch && !sensors.motionOk;
     this.game.start(adventure);
@@ -34,12 +36,13 @@ export class PlatformerScene extends Scene {
   hud(g) {
     this.el.querySelector('.hearts').textContent = '❤️'.repeat(g.hp) + '🖤'.repeat(g.maxHp - g.hp);
     const h = g.mission.hud(g, g.m), m = this.el.querySelector('.mission');
+    this.el.querySelector('.atk').classList.toggle('hidden', !(Input.isTouch && g.mods.weapon));   // Angriffsbutton nur mit Waffen-Zauber
     const sp = g.spellState(), box = this.el.querySelector('.spellhud');   // Zauberanzeige nur, wenn das Abenteuer einen Zauber hat
     box.classList.toggle('hidden', !sp);
     if (sp) {
       // Traumsand: x / Kosten · Bereit · Aktiv · Aufladen erforderlich – dazu der Zauber des Levels (Name/Icon aus der Zauberdefinition)
       const st = { charging: `✨ ${sp.sand} / ${sp.spell.cost}`, ready: '✨ Bereit', active: '✨ Aktiv', recharge: '✨ Aufladen erforderlich' }[sp.status];
-      const hint = { charging: `Noch ${Math.max(0, sp.spell.cost - sp.sand)} ✨ sammeln`, ready: Input.isTouch ? 'Gerät schütteln!' : 'Taste R!', active: `⏳ ${sp.remaining.toFixed(1)} s`, recharge: 'Neuer Traumsand erscheint gleich …' }[sp.status];
+      const hint = { charging: `Noch ${Math.max(0, sp.spell.cost - sp.sand)} ✨ sammeln`, ready: Input.isTouch ? 'Gerät schütteln!' : 'Taste R!', active: `⏳ ${sp.remaining.toFixed(1)} s` + (sp.weapon ? (Input.isTouch ? ' · Angriffsbutton' : ' · F = Angriff') : ''), recharge: 'Neuer Traumsand erscheint gleich …' }[sp.status];
       this.el.querySelector('.sand').textContent = st;
       this.el.querySelector('.sname').textContent = `${sp.spell.icon} ${sp.spell.name}`;
       this.el.querySelector('.shint').textContent = hint;

@@ -23,8 +23,6 @@ export const PLAYER_CONFIG = {
   // Wasser: mit Fähigkeit "underwater" schwimmen (langsam, fast schwerelos), sonst an die Oberfläche gedrückt
   swimSpeedFactor: 0.6, swimGravityFactor: 0.08, swimDrag: 2.5, swimUpAccel: 900, swimUpSpeed: 240, swimSink: 110, swimStroke: 300,
   floatSpeedFactor: 0.55, surfaceDepth: 18, surfacePull: 6, surfaceRise: 320, surfaceSink: 160,
-  // Kamera: weiches Folgen (1/s: höher = straffer), Vorausblick beim Fallen
-  cameraFollowX: 7, cameraFollowY: 4, cameraLookDown: 0.1,
   chaseSpeed: 360,       // fliehender Boggart (reach-Mission, px/s) – langsamer als moveSpeed, damit er einholbar bleibt
   chaseWaitDistance: 650 // liegt der Spieler weiter zurück, wartet der Boggart (px)
 };
@@ -34,6 +32,16 @@ export const WORLD_CONFIG = {
   logicalHeight: 450,    // logische Höhe der Spielwelt
   groundMargin: 60,      // Bodenhöhe von unten
   minViewW: 520          // mindestens so viel Welt in der Breite sichtbar (Hochformat-Handy)
+};
+/** Kamera: folgt Heldi horizontal (mit Vorausschau in Laufrichtung) und vertikal (Springen, Klettern, Fallen, Tauchen). */
+export const CAMERA_CONFIG = {
+  lookAheadDistance: 250,  // so viele px schaut die Kamera in Laufrichtung voraus (auf schmalen Bildschirmen höchstens lookAheadMax * Bildbreite)
+  lookAheadMax: 0.3,
+  smoothing: 0.1,          // Glättung je 1/60-s-Schritt (0..1, kleiner = weicher), zeitschrittunabhängig umgerechnet
+  smoothingY: 0.08,        // vertikales Folgen
+  lookSmoothing: 0.025,    // wie weich die Vorausschau beim Richtungswechsel umschwenkt
+  anchorY: 0.55,           // Heldi sitzt auf dieser Höhe des Bildschirms (0 = oben, 1 = unten)
+  lookDown: 0.1            // beim Fallen/Tauchen nach unten voraus schauen (Faktor auf die Fallgeschwindigkeit)
 };
 /** Zauber-/Traumsand-Werte (zentral anpassbar). */
 export const SPELL_CONFIG = {
@@ -53,11 +61,13 @@ export const MAP_CONFIG = {
   dir: 'assets/maps/',               // SVG-Dateien (z. B. europe.svg, world.svg, africa.svg) – neue Karte = neue Datei, keine Codeänderung
   names: 'names.de.json',            // ISO-Code -> deutscher Ländername (reine Daten, siehe tools/make_names_de.py)
   labelMinArea: 0.0008,              // easy: Länder kleiner als dieser Anteil der Kartenfläche bekommen kein Dauer-Label (bleiben antippbar)
-  labelFont: 0.034,                  // Schriftgröße der Labels als Anteil der Kartenbreite (große Schrift für Grundschulkinder)
+  labelFont: 0.034,                  // Mindestschrift der Labels als Anteil der Kartenbreite (große Schrift für Grundschulkinder)
+  labelMinPx: 15,                    // Mobile First: Labels sind auf dem Bildschirm mindestens so groß (px) – unabhängig von Kartengröße und Zoom
+  labelStyle: 'outline',             // 'outline' = weiße Schrift mit schwarzer Umrandung · 'plate' = Text auf dunklem Namensschild
   previewMs: 2600,                   // Dauer der Hervorhebung vor der Aufgabe (preview: true)
   theme: {
     sea: '#bfe3ff', neutral: '#dfe4f2', border: '#ffffff', borderWidth: 1.6,
-    target: '#ffeb3b', correct: '#4cd964', wrong: '#ff5252', label: '#1d1b3a', labelOutline: '#ffffff',
+    target: '#ffeb3b', correct: '#4cd964', wrong: '#ff5252', label: '#ffffff', labelOutline: '#000000', plate: 'rgba(0,0,0,0.72)',
     palette: ['#ff8a65', '#ffd54f', '#aed581', '#4dd0e1', '#9575cd', '#f48fb1', '#4db6ac', '#ffb74d', '#81c784', '#64b5f6']
   },
   difficulty: {                      // labels: 'always' = Namen dauerhaft · 'tap' = beim Antippen/Hover · 'none' = keine Beschriftung

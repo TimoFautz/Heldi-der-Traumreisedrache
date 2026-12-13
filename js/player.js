@@ -7,7 +7,7 @@ import { stepBody } from './physics.js';
 import { PLAYER_CONFIG as C } from './config.js';
 const NO_MODS = { speed: 1, jump: 1, gravity: 1, enemy: 1 };
 export class Player {
-  constructor(groundY) { this.w = 48; this.h = 40; this.x = 120; this.y = groundY - this.h; this.vy = 0; this.groundY = groundY; this.onGround = true; this.knock = 0; this.blockedX = false; this.noPin = 0; this.abilities = new Set(); }
+  constructor(groundY) { this.w = 48; this.h = 40; this.x = 120; this.y = groundY - this.h; this.vy = 0; this.groundY = groundY; this.onGround = true; this.knock = 0; this.blockedX = false; this.noPin = 0; this.abilities = new Set(); this.facing = 1; }
   /** Fähigkeiten kommen von Zaubern (Game füllt `abilities`). Levelobjekte fragen NUR hiernach, nie nach Zaubernamen. */
   hasAbility(name) { return this.abilities.has(name); }
   /**
@@ -28,6 +28,7 @@ export class Player {
    * @param {{mode:string,zone:object,held:boolean}} env Umgebung: Luft / schwimmen (Fähigkeit "underwater") / an der Oberfläche treiben (ohne Fähigkeit)
    */
   update(dt, dir, solids, world, mods = NO_MODS, env = { mode: 'air' }) {
+    if (dir) this.facing = dir > 0 ? 1 : -1;                // Blickrichtung (Fernangriff, Kamera-Vorausschau)
     this.knock *= Math.max(0, 1 - dt * 10); this.noPin = Math.max(0, this.noPin - dt);
     let g = C.gravity * mods.gravity, sp = C.moveSpeed * mods.speed, target = 0;
     if (env.mode === 'swim') {                              // tauchen: langsam, fast schwerelos

@@ -20,7 +20,7 @@ export const aegyptenLevel = {
     { x: 1560, y: 345, w: 60, h: 45 },
     { x: 1950, y: 335, w: 50, h: 55 }
   ],
-  playerStart: { x: 120, y: 350 },
+  playerSpawn: { x: 120, y: 350 },
   npcs: [
     { key: "explorer", label: "Forscherin", x: 40, y: 326 }
   ],

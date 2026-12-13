@@ -29,7 +29,7 @@ export const schatzLevel = {
     { x: 960, y: 1000, w: 800, h: 736 },
     { x: 1760, y: 1200, w: 1100, h: 536 }
   ],
-  playerStart: { x: 96, y: 960 },
+  playerSpawn: { x: 96, y: 960 },
   npcs: [],
   enemies: [
     { type: "boggart", range: 300, x: 420, y: 960 }
