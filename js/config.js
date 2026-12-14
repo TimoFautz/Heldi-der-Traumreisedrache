@@ -10,7 +10,8 @@ export const PLAYER_CONFIG = {
   moveSpeed: 420,        // Laufgeschwindigkeit (px/s)
   jumpForce: 800,        // Absprunggeschwindigkeit (px/s)
   gravity: 2000,         // Erdbeschleunigung (px/s²)
-  maxFallSpeed: 1400,    // Fallgeschwindigkeits-Limit (px/s)
+  maxFallSpeed: 1400,
+  glideFall: 80,         // Fähigkeit 'glide': maximale Fallgeschwindigkeit in der Luft (px/s) – langsames Gleiten    // Fallgeschwindigkeits-Limit (px/s)
   analogTilt: false,     // false = Neigung wirkt wie Taste (volle Geschwindigkeit) -> Sprungweite immer gleich
   tiltDeadzoneDeg: 8,    // Neigung unter diesem Winkel = stehen bleiben
   tiltFullDeg: 30,       // nur bei analogTilt: Winkel für volles Tempo
@@ -33,6 +34,8 @@ export const WORLD_CONFIG = {
   groundMargin: 60,      // Bodenhöhe von unten
   minViewW: 520          // mindestens so viel Welt in der Breite sichtbar (Hochformat-Handy)
 };
+/** Fähigkeit -> Größenfaktor von Heldi (Kollisionsbox skaliert mit). Mehrere Fähigkeiten multiplizieren sich. */
+export const ABILITY_SCALES = { shrink: 0.5, grow: 1.6 };
 /** Kamera: folgt Heldi horizontal (mit Vorausschau in Laufrichtung) und vertikal (Springen, Klettern, Fallen, Tauchen). */
 export const CAMERA_CONFIG = {
   lookAheadDistance: 250,  // so viele px schaut die Kamera in Laufrichtung voraus (auf schmalen Bildschirmen höchstens lookAheadMax * Bildbreite)

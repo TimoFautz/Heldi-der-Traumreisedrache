@@ -17,7 +17,7 @@ import { EDITOR_CONFIG as E } from '../config.js';
 const box = o => ({ x: o.x, y: o.y, ...sizeOf(o) });
 /** Eingabefeld passend zum Feldtyp (text/number/checkbox/select; options darf eine Funktion sein). */
 const inputFor = (f, v) => f.type === 'select' ? `<select data-p="${f.key}">${(typeof f.options === 'function' ? f.options() : f.options).map(o => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('')}</select>`
-  : f.type === 'checkbox' ? `<input type="checkbox" data-p="${f.key}" ${v ? 'checked' : ''}>` : `<input type="${f.type}" data-p="${f.key}" value="${v}">`;
+  : f.type === 'checkbox' ? `<input type="checkbox" data-p="${f.key}" ${v ? 'checked' : ''}>` : `<input type="${f.type === 'path' ? 'text' : f.type}" data-p="${f.key}" value="${v ?? ''}">`;
 const field = (label, input) => `<label class="ed-f"><span>${label}</span>${input}</label>`;
 
 export class EditorScene extends Scene {
@@ -51,14 +51,16 @@ export class EditorScene extends Scene {
         ${field('Breite (px)', `<input type="number" class="i-w" step="${G}" value="${m.width}">`)}${field('Höhe (px)', `<input type="number" class="i-h" step="${G}" value="${m.height}">`)}
         ${field('Bodenfarbe', `<input type="color" class="i-gc" value="${m.groundColor}">`)}
         ${field('Lebenspunkte (HP)', `<input type="number" class="i-hp" min="1" max="10" value="${m.maxHp}">`)}
+        ${field('Aufladung (Sand)', `<input class="i-rc" value="${m.recharge}" title="z. B. sandRespawn,enemySand">`)}
         ${field('Zauber', `<select class="i-spell"><option value="">Kein Zauber</option>${Object.values(SPELLS).map(s => `<option value="${s.id}" ${m.spell === s.id ? 'selected' : ''}>${s.icon} ${s.name}</option>`).join('')}</select>`)}
         <h3>Mission</h3>${field('Missionsart', `<select class="i-mt">${Object.entries(MISSIONS).map(([k, v]) => `<option value="${k}" ${k === m.mission.type ? 'selected' : ''}>${v.label || k}</option>`).join('')}</select>`)}
-        ${M.fields.map(f => field(f.label, f.type === 'select' ? `<select data-m="${f.key}">${f.options.map(o => `<option ${m.mission[f.key] === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`
+        ${M.fields.map(f => field(f.label, f.type === 'select' ? `<select data-m="${f.key}">${(typeof f.options === 'function' ? f.options() : f.options).map(o => `<option ${m.mission[f.key] === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`
           : f.type === 'checkbox' ? `<input type="checkbox" data-m="${f.key}" ${m.mission[f.key] ? 'checked' : ''}>` : `<input type="${f.type}" data-m="${f.key}" value="${m.mission[f.key] ?? ''}">`)).join('')}`;
       const on = (s, fn) => q(s).onchange = fn;
       on('.i-id', e => { m.id = e.target.value.trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'level'; this.update(); });
       on('.i-w', e => { m.width = Math.max(640, +e.target.value || 640); this.update(true); }); on('.i-h', e => { m.height = Math.max(450, +e.target.value || 450); this.update(true); });
       on('.i-hp', e => { m.maxHp = Math.max(1, Math.min(10, +e.target.value || 5)); this.update(); });
+      on('.i-rc', e => { m.recharge = e.target.value.trim() || 'sandRespawn'; this.update(); });
       on('.i-gc', e => { m.groundColor = e.target.value; this.update(); });
       on('.i-spell', e => { m.spell = e.target.value || null; this.update(); });
       on('.i-mt', e => { m.mission = defaultMission(e.target.value); renderSettings(); this.update(); });
@@ -71,8 +73,8 @@ export class EditorScene extends Scene {
       if (!o) { p.innerHTML = '<h3>Objekt</h3><small>Nichts ausgewählt.</small>'; return; }
       const t = T[o.type], num = k => field(k, `<input type="number" data-p="${k}" value="${o[k]}">`);
       p.innerHTML = `<h3>${t.icon} ${t.label}</h3>${num('x')}${num('y')}${t.resizable ? num('w') + num('h') : ''}
-        ${(t.extra || []).map(f => field(f.label, inputFor(f, o[f.key]))).join('')}<button class="b-del secondary">Löschen</button>`;
-      p.querySelectorAll('[data-p]').forEach(i => i.onchange = () => { o[i.dataset.p] = i.type === 'number' ? +i.value : i.type === 'checkbox' ? i.checked : i.value; this.update(); });
+        ${(t.extra || []).filter(f => !f.showIf || f.showIf(o)).map(f => field(f.label, inputFor(f, o[f.key]))).join('')}<button class="b-del secondary">Löschen</button>`;
+      p.querySelectorAll('[data-p]').forEach(i => i.onchange = () => { o[i.dataset.p] = i.type === 'number' ? +i.value : i.type === 'checkbox' ? i.checked : i.value; if (i.tagName === 'SELECT') renderProps(); this.update(); });   // Auswahl (z. B. Plattformtyp) ändert die sichtbaren Felder
       p.querySelector('.b-del').onclick = () => { this.remove(o); };
     };
     this.renderSettings = renderSettings; this.renderProps = renderProps;
@@ -85,7 +87,7 @@ export class EditorScene extends Scene {
       ctx.fillStyle = '#7cb342'; ctx.fillRect(0, gy, m.width, m.height - gy);
       ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = 1 / z; ctx.beginPath();
       for (let x = 0; x <= m.width; x += G) { ctx.moveTo(x, 0); ctx.lineTo(x, m.height); } for (let y = 0; y <= m.height; y += G) { ctx.moveTo(0, y); ctx.lineTo(m.width, y); } ctx.stroke();
-      m.objects.forEach(o => { const b = box(o), t = T[o.type]; ctx.fillStyle = t.color; ctx.globalAlpha = t.alpha ?? .85; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.globalAlpha = 1;
+      m.objects.forEach(o => { const b = box(o), t = T[o.type]; ctx.fillStyle = t.colorOf ? t.colorOf(o) : t.color; ctx.globalAlpha = t.alpha ?? .85; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.globalAlpha = 1;
         ctx.font = `${Math.min(b.w, b.h, 40)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000'; ctx.fillText(t.icon, b.x + b.w / 2, b.y + b.h / 2);
         if (o.type === 'enemy') { ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 3 / z; ctx.beginPath(); ctx.moveTo(o.x, o.y + b.h + 4); ctx.lineTo(o.x + (o.range || 0), o.y + b.h + 4); ctx.stroke(); }
         if (o === this.sel) { ctx.strokeStyle = '#2962ff'; ctx.lineWidth = 3 / z; ctx.strokeRect(b.x - 2, b.y - 2, b.w + 4, b.h + 4); } });

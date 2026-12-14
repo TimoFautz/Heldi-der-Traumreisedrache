@@ -7,7 +7,7 @@ import { stepBody } from './physics.js';
 import { PLAYER_CONFIG as C } from './config.js';
 const NO_MODS = { speed: 1, jump: 1, gravity: 1, enemy: 1 };
 export class Player {
-  constructor(groundY) { this.w = 48; this.h = 40; this.x = 120; this.y = groundY - this.h; this.vy = 0; this.groundY = groundY; this.onGround = true; this.knock = 0; this.blockedX = false; this.noPin = 0; this.abilities = new Set(); this.facing = 1; }
+  constructor(groundY) { this.baseW = 48; this.baseH = 40; this.scale = 1; this.w = 48; this.h = 40; this.x = 120; this.y = groundY - this.h; this.vy = 0; this.groundY = groundY; this.onGround = true; this.knock = 0; this.blockedX = false; this.noPin = 0; this.abilities = new Set(); this.facing = 1; }
   /** Fähigkeiten kommen von Zaubern (Game füllt `abilities`). Levelobjekte fragen NUR hiernach, nie nach Zaubernamen. */
   hasAbility(name) { return this.abilities.has(name); }
   /**
@@ -20,6 +20,20 @@ export class Player {
       return;
     }
     if (this.onGround) { this.vy = -C.jumpForce * mods.jump; this.onGround = false; this.noPin = 0.45; }
+  }
+  /**
+   * Größe ändern (Fähigkeiten shrink/grow): Füße bleiben, Mitte bleibt. Vergrößern nur, wenn Platz ist (sonst bleibt Heldi klein, bis wieder Platz da ist –
+   * so steckt er nie in Wänden fest). @returns {boolean} true, wenn die neue Größe gilt
+   */
+  setScale(scale, solids, canGrow = true) {
+    if (Math.abs(scale - this.scale) < 1e-3) return true;
+    const w = this.baseW * scale, h = this.baseH * scale, x = this.x + this.w / 2 - w / 2, y = this.y + this.h - h;
+    if (scale > this.scale) {
+      if (!canGrow) return false;
+      const r = { x, y, w, h };
+      if (solids.some(s => !s.oneWay && r.x < s.x + s.w && r.x + r.w > s.x && r.y < s.y + s.h && r.y + r.h > s.y)) return false;
+    }
+    this.x = x; this.y = y; this.w = w; this.h = h; this.scale = scale; return true;
   }
   /** Rückstoß-Impuls (dir = -1 links, 1 rechts); nur nach Schaden durch Gegner/Gefahren. */
   knockback(dir) { this.knock = dir * C.knockbackSpeed; }
@@ -41,7 +55,8 @@ export class Player {
       if (this.noPin <= 0) { target = env.zone.y + C.surfaceDepth; g = 0; this.vy = Math.max(-C.surfaceRise, Math.min(C.surfaceSink, (target - (this.y + this.h)) * C.surfacePull)); }
       else g *= 0.6;
     }
-    stepBody(this, dt, dir * sp + this.knock, solids, this.groundY, world, g, C.maxFallSpeed);
+    const maxFall = this.hasAbility('glide') && !this.onGround ? C.glideFall : C.maxFallSpeed;   // Fähigkeit glide: langsames Gleiten statt Fallen
+    stepBody(this, dt, dir * sp + this.knock, solids, this.groundY, world, g, maxFall);
     if (target && Math.abs(target - (this.y + this.h)) < 8) this.onGround = true;   // an der Oberfläche darf man herausspringen
   }
   draw(ctx) { Assets.draw(ctx, 'heldi', this.x, this.y, this.w, this.h); }

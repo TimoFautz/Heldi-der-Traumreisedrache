@@ -8,11 +8,13 @@ import { SPELLS } from '../spells.js';
 import { enemyRegistry } from '../enemies/index.js';
 import { RECHARGE, rechargeOf } from '../recharge.js';
 import { projectileRegistry } from '../projectiles/index.js';
+import { platformRegistry } from '../platforms/index.js';
 import { taskRegistry } from '../tasks/index.js';
 import { PHASES } from '../story.js';
 
 const BUILTIN_SPEAKERS = ['Heldi', 'Jonah', 'Boggart', 'Erzähler'];
-const COLLECTION = { playerSpawn: lv => lv.playerSpawn, npc: lv => lv.npcs && lv.npcs[0], goal: lv => lv.goal, chaser: lv => lv.chaser };
+const COLLECTION = { playerSpawn: lv => lv.playerSpawn, npc: lv => lv.npcs && lv.npcs[0], goal: lv => lv.goal, chaser: lv => lv.chaser,
+                     boss: lv => (lv.enemies || []).find(e => enemyRegistry.defaults(e.type || 'boggart').boss) };
 
 /** @returns {boolean} true, wenn Story UND Level zusammen spielbar sind */
 export function validateAdventure(a) {
@@ -51,6 +53,7 @@ export function validateAdventure(a) {
       const e = MISSIONS[m.type].validate(m); if (e) err.push(e);
       ['playerSpawn', ...MISSIONS[m.type].requires(m)].forEach(t => { if (!COLLECTION[t](lv)) err.push(`level braucht ${t} (im Editor setzen)`); });
     }
+    (lv.platforms || []).forEach(p => { if (p.type && !platformRegistry.has(p.type)) err.push(`level.platforms: unbekannter Plattformtyp "${p.type}" (registriert: ${platformRegistry.list().join(', ')})`); });
     (lv.enemies || []).forEach(e => { if (e.canShoot && e.projectile && !projectileRegistry.has(e.projectile)) err.push(`level.enemies: unbekanntes Projektil "${e.projectile}" (registriert: ${projectileRegistry.list().join(', ')})`); if (e.canShoot && !(e.shootCooldown >= 200 || e.shootCooldown === undefined)) err.push('level.enemies: shootCooldown in Millisekunden angeben (mindestens 200)'); });
     (lv.enemies || []).forEach(e => { if (!enemyRegistry.has(e.type || 'boggart')) err.push(`level.enemies: unbekannter Gegnertyp "${e.type}" (registriert: ${enemyRegistry.list().join(', ')})`); });
     // Softlock-Schutz: Ein Level mit Zauber braucht Traumsand UND mindestens eine Aufladung, die verbrauchten Sand garantiert wieder beschafft

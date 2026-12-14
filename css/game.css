@@ -24,3 +24,9 @@
 
 /* Angriffsbutton (nur Handy, nur mit Waffen-Zauber) */
 .atk{position:absolute;right:calc(var(--sar) + 1rem);bottom:calc(var(--sab) + 8rem);width:clamp(3.8rem,19vmin,6.2rem);height:clamp(3.8rem,19vmin,6.2rem);padding:0;border-radius:50%;font-size:2rem;background:#ff7043;box-shadow:0 .25em 0 #b23c17;touch-action:none;z-index:6}
+
+/* Boss-Lebensleiste (oben mittig, nur im Bosskampf) */
+.bossbar{position:absolute;top:calc(var(--sat) + 2.6rem);left:50%;transform:translateX(-50%);width:min(60%,20rem);text-align:center;pointer-events:none;text-shadow:0 2px 3px #000}
+.bossbar .bn{font-weight:800;letter-spacing:.15em;font-size:clamp(.85rem,3vmin,1.2rem)}
+.bossbar .bt{height:1rem;border:.15rem solid #fff;border-radius:.6rem;background:#2b0a0a;overflow:hidden}
+.bossbar .bt i{display:block;height:100%;background:linear-gradient(#ff5252,#b71c1c);transition:width .25s}

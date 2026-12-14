@@ -20,11 +20,11 @@ export function stepBody(b, dt, vx, solids, floorY, world, gravity, maxFall) {
     b.blockedX = true;
   }
   const prevFeet = b.y + b.h;
-  b.vy = Math.min(b.vy + gravity * dt, maxFall); b.y += b.vy * dt; b.onGround = false;
+  b.vy = Math.min(b.vy + gravity * dt, maxFall); b.y += b.vy * dt; b.onGround = false; b.ground = null;
   if (b.y + b.h >= floorY) { b.y = floorY - b.h; b.vy = 0; b.onGround = true; }
   for (const s of solids) {
     if (!overlap(b, s)) continue;
-    if (b.vy >= 0) { if (!s.oneWay || prevFeet <= s.y + 0.01) { b.y = s.y - b.h; b.vy = 0; b.onGround = true; } }   // landen
+    if (b.vy >= 0) { if (!s.oneWay || prevFeet <= s.y + 0.01) { b.y = s.y - b.h; b.vy = 0; b.onGround = true; b.ground = s; } }   // landen (ground = Objekt, auf dem der Körper steht)
     else if (!s.oneWay) { b.y = s.y + s.h; b.vy = 0; }                                                              // Kopf anstoßen
   }
 }

@@ -12,7 +12,8 @@ export class PlatformerScene extends Scene {
       <div class="hearts"></div>
       <div class="hud"><span class="count"></span><span class="mission"></span><button class="pause">⏸</button></div>
       <div class="spellhud hidden"><div class="sand"></div><div class="sname"></div><small class="shint"></small><button class="cast hidden">✨ Zauber</button></div>
-      <div class="pad hidden"><button data-dir="-1">◀</button><button data-dir="1">▶</button></div><div class="banner hidden"></div>
+      <div class="pad hidden"><button data-dir="-1">◀</button><button data-dir="1">▶</button></div><div class="bossbar hidden"><div class="bn"></div><div class="bt"><i></i></div></div>
+      <div class="banner hidden"></div>
       <button class="atk hidden" aria-label="Angriff">🔥</button>
       <section class="screen pause hidden"><h2>Pause</h2><button class="resume">Weiter</button><button class="restart secondary">Level neu starten</button><button class="secondary quit">Zum Menü</button></section>`;
   }
@@ -37,6 +38,9 @@ export class PlatformerScene extends Scene {
     this.el.querySelector('.hearts').textContent = '❤️'.repeat(g.hp) + '🖤'.repeat(g.maxHp - g.hp);
     const h = g.mission.hud(g, g.m), m = this.el.querySelector('.mission');
     this.el.querySelector('.atk').classList.toggle('hidden', !(Input.isTouch && g.mods.weapon));   // Angriffsbutton nur mit Waffen-Zauber
+    const bs = g.bossState(), bb = this.el.querySelector('.bossbar');       // Bosskampf: Name + Lebensleiste live
+    bb.classList.toggle('hidden', !bs);
+    if (bs) { bb.querySelector('.bn').textContent = bs.name; bb.querySelector('.bt i').style.width = (100 * bs.hp / bs.maxHp) + '%'; }
     const sp = g.spellState(), box = this.el.querySelector('.spellhud');   // Zauberanzeige nur, wenn das Abenteuer einen Zauber hat
     box.classList.toggle('hidden', !sp);
     if (sp) {

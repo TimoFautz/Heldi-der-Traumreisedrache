@@ -13,6 +13,7 @@
  */
 import { Collectible, Entity } from './entities.js';
 import { FleeingBoggart } from './enemies/Boggart.js';
+import { enemyRegistry } from './enemies/index.js';
 
 export const PLANNED = ['escort', 'deliver', 'repair', 'find', 'activate'];
 const pct = g => Math.min(100, Math.round(100 * g.player.x / g.endX));
@@ -82,5 +83,21 @@ export const MISSIONS = {
       const text = m.text || { boggart: 'Fange den Boggart!', npc: 'Lauf zum Ziel!' }[m.target] || 'Erreiche das Ziel!';
       return { count: `${m.icon || '📍'} ${pct(g)}%`, text, go: false };
     }
+  },
+  /**
+   * boss: { type:'boss', target:'slenderman' (Boss-Typ), text?, icon? } – Mission "defeatBoss": KEIN Sammel-, KEIN Erreichen-Ziel.
+   * Sie endet ausschließlich, wenn die Lebenspunkte des Bosses 0 erreichen (boss.hp <= 0). Der Boss steht als normaler Gegner im Level.
+   */
+  boss: {
+    label: 'Bosskampf (boss)',
+    fields: [{ key: 'target', label: 'Boss-Typ', type: 'select', options: () => enemyRegistry.list().filter(t => enemyRegistry.defaults(t).boss), def: 'slenderman' },
+             { key: 'text', label: 'Auftragstext', type: 'text', def: 'Besiege den Boss!' }, { key: 'icon', label: 'Icon', type: 'text', def: '👤' }],
+    requires: () => ['boss'], editorCheck: () => [],
+    validate: m => (m.target && enemyRegistry.has(m.target) && enemyRegistry.defaults(m.target).boss) ? null : 'boss braucht target = registrierter Boss-Typ',
+    assets: () => [],
+    setup(g, m) { g.boss = g.enemies.find(e => e.isBoss && (!m.target || e.type === m.target)) || null; },
+    update(g) { if (g.boss && g.boss.hp <= 0) g.complete(); },                   // einziges Missionsende: boss.health <= 0
+    draw() {},
+    hud(g, m) { const b = g.boss; return { count: `${m.icon || '👤'} ${b ? Math.max(0, b.hp) : 0}/${b ? b.maxHp : 0}`, text: m.text || 'Besiege den Boss!', go: false }; }
   }
 };

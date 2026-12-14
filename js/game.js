@@ -18,7 +18,8 @@ import { MISSIONS } from './missions.js';
 import { SPELLS } from './spells.js';
 import { RECHARGE, rechargeOf } from './recharge.js';
 import { EFFECTS } from './effects.js';
-import { WORLD_CONFIG as W, PLAYER_CONFIG as C, SPELL_CONFIG as SC, CAMERA_CONFIG as CC } from './config.js';
+import { WORLD_CONFIG as W, PLAYER_CONFIG as C, SPELL_CONFIG as SC, CAMERA_CONFIG as CC, ABILITY_SCALES } from './config.js';
+import { platformRegistry } from './platforms/index.js';
 import { Projectile } from './projectiles/Projectile.js';
 import { projectileRegistry } from './projectiles/index.js';
 
@@ -41,10 +42,11 @@ export class Game {
     this.adv = adv; this.visuals = adv.story.visuals; this.groundColor = lv.groundColor || '#4a8f3c';
     this.world = L.width; this.H = L.height; this.groundY = L.groundY;
     this.m = lv.mission; this.mission = MISSIONS[lv.mission.type];
-    this.platforms = L.platforms;
+    // Plattformen: jeder Typ (solid, oneWay, breakable, moving, auto, pushable …) kommt aus dem Plattform-Register
+    this.platformObjs = L.platforms.map(p => platformRegistry.create(p)); this.platforms = this.platformObjs;
     this.obstacles = L.obstacles.map(o => new Obstacle(o.x, o.w, o.h, o.y));
-    // feste Objekte: Plattformen + Hindernisse blockieren Bewegung (Plattform mit oneWay nur von oben betretbar)
-    this.solids = [...L.platforms.map(p => ({ x: p.x, y: p.y, w: p.w, h: p.h, oneWay: !!p.oneWay })), ...this.obstacles.map(o => ({ x: o.x, y: o.y, w: o.w, h: o.h }))];
+    this.obstacleSolids = this.obstacles.map(o => ({ x: o.x, y: o.y, w: o.w, h: o.h }));
+    this.rebuildSolids();
     this.enemies = L.enemies.map(e => enemyRegistry.create(e));
     this.hazards = L.hazards.map(h => new Hazard(h.x, h.y, h.w, h.h, h.damage));
     this.water = L.water;                                         // Wasserzonen { x, y, w, h, requires? } (Fähigkeit, Standard 'underwater')
@@ -78,13 +80,14 @@ export class Game {
   /** Fortschritt als reines Datenobjekt (Checkpoint): Lebenspunkte, Punkte, Traumsand, Zauberstatus, Missionsfortschritt. */
   snapshot() {
     return { hp: this.hp, score: this.score, sand: this.sand, castT: this.active.length ? this.castT : 0, sandGot: this.sandItems.map(x => !!x.got),
-      mission: this.mission.snapshot ? this.mission.snapshot(this) : null };
+      mission: this.mission.snapshot ? this.mission.snapshot(this) : null, platforms: this.platformObjs.map(p => p.snapshot()) };
   }
   restoreSnapshot(s) {
     this.score = s.score; this.sand = s.sand; this.sandItems.forEach((x, i) => { x.got = !!s.sandGot[i]; });
     this.active = []; this.castT = 0;
     if (this.spell && s.castT > 0) { this.castT = s.castT; this.active = this.spell.effects.map(e => ({ h: EFFECTS[e.type], p: e })); }   // Zauber läuft mit Restzeit weiter
     if (this.mission.restore) this.mission.restore(this, s.mission);
+    this.platformObjs.forEach((p, i) => s.platforms[i] && p.restore(s.platforms[i])); this.rebuildSolids();
   }
   /** Neuer Speicherpunkt am Checkpoint c. */
   saveAt(c) {
@@ -137,8 +140,22 @@ export class Game {
     if (this.castT <= 0) { this.active.forEach(a => a.h.end && a.h.end(this, a.p)); this.active = []; this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1, weapon: null }; this.abilities = new Set(); this.player.abilities = this.abilities; }
   }
   hasAbility(name) { return this.abilities.has(name); }
+  /** Feste Objekte neu sammeln: aktive Plattformen (auch bewegte) + Hindernisse. */
+  rebuildSolids() { this.solids = this.platformObjs.filter(p => p.active).concat(this.obstacleSolids); }
+  /** Größe aus den Fähigkeiten ableiten (shrink/grow …): Faktoren aus ABILITY_SCALES multiplizieren sich; Vergrößern nur mit Platz. */
+  applySize() {
+    let scale = 1; for (const [ab, f] of Object.entries(ABILITY_SCALES)) if (this.abilities.has(ab)) scale *= f;
+    this.player.setScale(scale, this.solids);
+  }
+  /** Zustand des Bosskampfs für das HUD (null = kein aktiver Boss): Name und Lebensleiste. */
+  bossState() {
+    const b = this.enemies.find(e => e.isBoss && e.engaged && !e.dead) || (this.boss && !this.boss.dead && this.boss.engaged ? this.boss : null);
+    return b ? { name: b.D.name || b.D.label, hp: Math.max(0, b.hp), maxHp: b.maxHp } : null;
+  }
   /** Projektil erzeugen (Heldi oder Gegner) – Typ und Werte kommen aus der Projektil-Definition. */
   spawnProjectile(def, o) { this.projectiles.push(new Projectile(def, o)); }
+  /** Plattformen bewegen/aktualisieren und die Kollisionsliste neu aufbauen. */
+  updatePlatforms(dt) { this.platformObjs.forEach(pl => { pl.dx = 0; pl.dy = 0; pl.update(dt, this); }); this.rebuildSolids(); }
   /** Heldis Fernangriff (Zauber-Effekt "weapon"): fliegt in Blickrichtung, deutlich schneller als Heldi. */
   fire(weapon) {
     const def = projectileRegistry.get(weapon.projectile), p = this.player; if (!def) return;
@@ -227,7 +244,10 @@ export class Game {
     this.attackCd = Math.max(0, this.attackCd - dt);
     if (this.input.consumeAttack && this.input.consumeAttack() && this.mods.weapon && this.attackCd <= 0) this.fire(this.mods.weapon);   // Fernangriff nur mit Waffen-Zauber
     if (this.input.consumeJump()) p.jump(this.mods, env);
+    this.updatePlatforms(dt); this.applySize();
+    const gnd = p.ground; if (gnd && gnd.active && (gnd.dx || gnd.dy)) { p.x += gnd.dx; p.y += gnd.dy; }          // bewegte Plattform trägt Heldi mit
     p.update(dt, this.input.direction, this.solids, this.world, this.mods, env);   // Wände/Plattformen blockieren nur
+    if (p.ground && p.ground.onStand) p.ground.onStand(p, this, dt);               // z. B. zerbrechliche Plattform startet ihren Timer
     this.hitT = Math.max(0, this.hitT - dt); this.cd = Math.max(0, this.cd - dt);
     // Gegner: eigenes Verhalten; Stomp (von oben) verletzt den Gegner, sonst Schaden an Heldi
     for (const e of this.enemies) {
@@ -256,7 +276,7 @@ export class Game {
     ctx.save(); ctx.translate(-cam, -camY);
     ctx.fillStyle = this.groundColor; ctx.fillRect(cam - 10, this.groundY, this.viewW + 20, H - this.groundY + 200);
     this.decorations.forEach(d => d.draw(ctx));
-    this.platforms.forEach(pl => { ctx.fillStyle = pl.oneWay ? '#c49a6c' : '#8a5a2b'; ctx.fillRect(pl.x, pl.y, pl.w, pl.h); });
+    this.platformObjs.filter(pl => pl.active).forEach(pl => pl.draw(ctx));
     this.checkpoints.forEach(c => { ctx.globalAlpha = c.on ? 1 : 0.5; if (c === this.lastSave.cp) { ctx.shadowColor = '#fff176'; ctx.shadowBlur = 25; } c.draw(ctx); ctx.shadowBlur = 0; ctx.globalAlpha = 1; });   // aktiver Checkpoint leuchtet
     this.obstacles.forEach(o => o.draw(ctx)); this.hazards.forEach(h => h.draw(ctx)); this.npc.draw(ctx); this.mission.draw(ctx, this, this.m);
     this.enemies.forEach(e => e.draw(ctx)); this.projectiles.forEach(pr => pr.draw(ctx)); this.sandItems.filter(si => !si.got).forEach(si => si.draw(ctx));

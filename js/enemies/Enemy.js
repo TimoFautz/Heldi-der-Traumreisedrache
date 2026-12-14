@@ -18,7 +18,7 @@ export class Enemy extends Entity {
   constructor(def) {
     const D = new.target.defaults;
     super(def.x, def.y, D.w, D.h, D.key);
-    Object.assign(this, { D, hp: D.hp, maxHp: D.hp, damage: D.damage, speed: D.speed, stompable: D.stompable, physics: D.physics,
+    Object.assign(this, { D, def, type: def.type || 'boggart', hp: D.hp, maxHp: D.hp, damage: D.damage, speed: D.speed, stompable: D.stompable, physics: D.physics,
       canShoot: def.canShoot ?? D.canShoot, shootCooldown: (def.shootCooldown ?? D.shootCooldown) / 1000, projectile: def.projectile || D.projectile,
       shootT: (def.shootCooldown ?? D.shootCooldown) / 2000, aimT: 0,                         // erster Schuss nach der halben Abklingzeit
       vx: 0, vy: 0, dir: 1, onGround: false, blockedX: false, dead: false, invuln: 0,

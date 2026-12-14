@@ -11,10 +11,18 @@
  */
 import { enemyRegistry } from '../enemies/index.js';
 import { projectileRegistry } from '../projectiles/index.js';
+import { platformRegistry } from '../platforms/index.js';
+
+/** "x,y; x,y" -> [{x,y}] (leer/ungültig -> undefined, dann gilt der Standardpfad der Engine) */
+const parsePath = t => { const pts = String(t || '').split(';').map(s => s.trim().split(',').map(Number)).filter(a => a.length === 2 && a.every(Number.isFinite)).map(([x, y]) => ({ x, y })); return pts.length >= 2 ? pts : undefined; };
+const formatPath = pts => (pts || []).map(p => `${p.x},${p.y}`).join('; ');
 
 export const OBJECT_TYPES = {
   platform:    { label: 'Plattform', icon: '▬', color: '#8a5a2b', collection: 'platforms', w: 128, h: 32, anchor: 'tl', resizable: true, solid: true,
-                 extra: [{ key: 'oneWay', label: 'Von unten durchlässig', type: 'checkbox', def: false, omitDefault: true }] },   // sonst: Wand-Verhalten
+                 colorOf: o => platformRegistry.color(o.platformType),            // Farbe je Plattformtyp (aus dem Register)
+                 // Typ + typabhängige Felder kommen aus dem Plattform-Register (Typ-Klassen deklarieren ihre `props`) – neue Typen erscheinen automatisch
+                 extra: [{ key: 'platformType', exportAs: 'type', label: 'Typ', type: 'select', options: () => platformRegistry.list(), def: 'solid', omitDefault: true },
+                         ...platformRegistry.editorProps().map(f => ({ ...f, toExport: f.type === 'path' ? parsePath : undefined, fromLevel: f.type === 'path' ? formatPath : undefined }))] },
   obstacle:    { label: 'Hindernis', icon: '📦', color: '#8d6e63', collection: 'obstacles', w: 50, h: 40, anchor: 'bl', resizable: true, solid: true },
   water:       { label: 'Wasser (WaterZone)', icon: '🌊', color: '#4fc3f7', alpha: 0.45, collection: 'water', w: 160, h: 96, anchor: 'tl', resizable: true,
                  extra: [{ key: 'requires', label: 'Benötigte Fähigkeit', type: 'text', def: 'underwater', omitDefault: true }] },   // ohne Fähigkeit: an der Oberfläche; mit: tauchen
@@ -25,6 +33,8 @@ export const OBJECT_TYPES = {
                  size: o => { const d = enemyRegistry.defaults(o.enemyType); return { w: d.w, h: d.h }; },   // Größe je Gegnertyp (Register)
                  extra: [{ key: 'enemyType', exportAs: 'type', label: 'Gegnertyp', type: 'select', options: () => enemyRegistry.list(), def: 'boggart' },
                          { key: 'range', label: 'Patrouille (px)', type: 'number', def: 192 },
+                         { key: 'arenaMin', label: 'Boss-Arena von x', type: 'number', def: 0, omitDefault: true, showIf: o => enemyRegistry.defaults(o.enemyType).boss },
+                         { key: 'arenaMax', label: 'Boss-Arena bis x', type: 'number', def: 0, omitDefault: true, showIf: o => enemyRegistry.defaults(o.enemyType).boss },
                          { key: 'canShoot', label: 'Kann schießen', type: 'checkbox', def: false, omitDefault: true },
                          { key: 'shootCooldown', label: 'Schuss-Abklingzeit (ms)', type: 'number', def: 3000, omitDefault: true },
                          { key: 'projectile', label: 'Projektil (leer = Standard)', type: 'select', options: () => ['', ...projectileRegistry.list().filter(t => projectileRegistry.get(t).team === 'enemy')], def: '', omitDefault: true }] },
