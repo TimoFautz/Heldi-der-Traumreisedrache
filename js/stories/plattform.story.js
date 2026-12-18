@@ -16,7 +16,7 @@ export const plattformStory = {
     say('Jonah', 'Da gibt es bestimmt viel zu hüpfen!')
   ],
   flightDialogue: [
-    say('Heldi', 'Mit dem Riesendrachen-Zauber werde ich groß und stark. Dann kann ich sogar schwere Platten anheben.'),
+    say('Heldi', 'Mit dem Riesendrachen-Zauber werde ich groß und stark. Dafür halte ich und lasse los. Dann kann ich sogar schwere Platten anheben.'),
     say('Heldi', 'Zerbrechliche Plattformen halten nicht lange, also nicht zu lange stehen bleiben!')
   ],
   problemDialogue: [

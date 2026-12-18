@@ -5,7 +5,7 @@
  */
 import { OBJECT_TYPES as T, sizeOf } from './objectTypes.js';
 import { MISSIONS } from '../missions.js';
-import { SPELLS, abilitiesOf } from '../spells.js';
+import { SPELLS, abilitiesOf, jumpFactorOf } from '../spells.js';
 import { enemyRegistry } from '../enemies/index.js';
 import { PLAYER_CONFIG as C, SPELL_CONFIG as S } from '../config.js';
 import { groundYOf } from './levelModel.js';
@@ -49,7 +49,7 @@ export function checkLevel(model) {
     else if (sand * S.sandValue < SPELLS[model.spell].cost) out.push(`Warnung: Nur ${sand * S.sandValue} Traumsand im Level, der Zauber kostet ${SPELLS[model.spell].cost}.`);
   }
   // 4) Erreichbarkeit (Schätzung): Oberflächen = Boden, Plattformen, Hindernisse; Sprunghöhe/-weite aus der aktuellen Physik
-  const jm = (SPELLS[model.spell] ? SPELLS[model.spell].effects.filter(e => e.type === 'jumpBoost').reduce((a, e) => a * e.factor, 1) : 1), glide = abil.includes('glide');
+  const jm = jumpFactorOf(SPELLS[model.spell]), glide = abil.includes('glide');
   const jh = C.jumpForce ** 2 * jm * jm / (2 * C.gravity) * 0.9, jd = C.moveSpeed * (2 * C.jumpForce * jm / C.gravity) * 0.9 * (glide ? 3.2 : 1);   // Fähigkeiten verändern Sprunghöhe/-weite
   const pathSurf = s => s.platformType === 'moving' && s.path ? String(s.path).split(';').map(t => t.trim().split(',').map(Number)).filter(a => a.length === 2).map(([x, y]) => ({ x1: x, x2: x + s.w, y }))
     : s.platformType === 'auto' ? [{ x1: s.x, x2: s.x + s.w + (s.axis !== 'y' ? s.distance : 0), y: s.y }, { x1: s.x, x2: s.x + s.w, y: s.y + (s.axis === 'y' ? s.distance : 0) }] : [];

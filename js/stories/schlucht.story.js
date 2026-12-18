@@ -16,7 +16,7 @@ export const schluchtStory = {
     say('Jonah', 'Da unten sind spitze Dornen!')
   ],
   flightDialogue: [
-    say('Heldi', 'Mit dem Winddrachen-Zauber kann ich gleiten.'),
+    say('Heldi', 'Mit dem Winddrachen-Zauber kann ich gleiten und in der Luft noch einmal springen: halten, ziehen, loslassen.'),
     say('Heldi', 'Beim Gleiten sinke ich nur ganz langsam. So kommen wir über große Schluchten.')
   ],
   problemDialogue: [

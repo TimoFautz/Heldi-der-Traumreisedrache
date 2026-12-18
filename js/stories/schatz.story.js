@@ -17,7 +17,7 @@ export const schatzStory = {
   ],
   flightDialogue: [
     say('Heldi', 'Mit dem Wasserdrachen-Zauber kann ich unter Wasser atmen und tauchen.'),
-    say('Heldi', 'Den Zauber wirke ich mit Traumsand. Den finden wir auf den hohen Plattformen.')
+    say('Heldi', 'Mit Traumsand mache ich außerdem einen schnellen Wasserschub: halten, ziehen, loslassen.')
   ],
   problemDialogue: [
     say('Erzähler', 'Mitten auf der Insel liegt ein tiefes Wasserbecken. Dahinter beginnt eine Unterwasserhöhle.'),

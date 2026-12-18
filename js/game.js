@@ -1,6 +1,6 @@
 /**
  * game.js – Zweck: Generische Spielwelt (Seitenscroller) und Game-Loop. Inhalte kommen aus adventure.level (*.level.js);
- * das Missionsziel liefert missions.js, Gegner das Gegner-Register (enemies/), Zauber spells.js/effects.js.
+ * das Missionsziel liefert missions.js, Gegner das Gegner-Register (enemies/), Zauber spells.js + aktive Magie abilities/ (einheitliche Eingabe: halten → ziehen → loslassen).
  * Projektile (js/projectiles/): generisch aus dem Register; Heldis Feuerbälle (team 'player') treffen Gegner, nie Heldi; Gegnerschleim (team 'enemy') trifft Heldi.
  * Klare Trennung der Objektarten:
  *   Hindernisse/Plattformen (solids)  blockieren Bewegung (physics.js) – kein Schaden, kein Rückstoß
@@ -16,9 +16,10 @@ import { Assets } from './assets.js';
 import { normalizeLevel } from './levels.js';
 import { MISSIONS } from './missions.js';
 import { SPELLS } from './spells.js';
+import { abilityRegistry } from './abilities/index.js';
 import { RECHARGE, rechargeOf } from './recharge.js';
 import { EFFECTS } from './effects.js';
-import { WORLD_CONFIG as W, PLAYER_CONFIG as C, SPELL_CONFIG as SC, CAMERA_CONFIG as CC, ABILITY_SCALES } from './config.js';
+import { WORLD_CONFIG as W, PLAYER_CONFIG as C, SPELL_CONFIG as SC, CAMERA_CONFIG as CC, ABILITY_SCALES, MAGIC_CONFIG as MG } from './config.js';
 import { platformRegistry } from './platforms/index.js';
 import { Projectile } from './projectiles/Projectile.js';
 import { projectileRegistry } from './projectiles/index.js';
@@ -57,12 +58,14 @@ export class Game {
     if (L.start) { this.player.x = L.start.x; this.player.y = L.start.y; }
     this.maxHp = lv.maxHp ?? C.maxHp; this.hp = this.maxHp;
     // Zauber & Traumsand: nur wenn das Level einen Zauber definiert
-    this.spell = lv.spell ? SPELLS[lv.spell] : null; this.sand = 0; this.active = []; this.castT = 0;
-    this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1, weapon: null }; this.abilities = new Set();
+    this.spell = lv.spell ? SPELLS[lv.spell] : null; this.sand = 0; this.active = []; this.castT = 0; this.toggles = new Set();   // active = laufende Buffs, toggles = umgeschaltete Formen
+    this.magic = this.spell && this.spell.active ? abilityRegistry.create(this.spell.active, this, this.spell) : null;          // die aktive Magie dieser Drachenform
+    this.input.magicEnabled = !!this.magic;
+    this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1 }; this.abilities = new Set();
     this.sandItems = this.spell ? L.sand.map(s => new Collectible(s.x, s.y, 'dreamsand', 24)) : [];
     // Aufladen: Mechaniken aus dem Level (Standard sandRespawn), völlig getrennt von der Zauberlogik
     this.recharge = this.spell ? rechargeOf(lv).map(c => ({ def: RECHARGE[c.type], cfg: { ...RECHARGE[c.type].defaults, ...c }, st: {} })) : [];
-    this.projectiles = []; this.attackCd = 0; this.lookX = 0;
+    this.projectiles = []; this.lookX = 0;
     this.toastCool = 0; this.floatT = 0; this.trapX = 0; this.deaths = 0;
     this.score = 0; this.hitT = 0; this.cd = 1; this.acc = 0; this.finished = false;
     this.mission.setup(this, this.m); this.snapCamera();
@@ -79,13 +82,14 @@ export class Game {
   get hasCheckpoint() { return !!this.lastSave.cp; }
   /** Fortschritt als reines Datenobjekt (Checkpoint): Lebenspunkte, Punkte, Traumsand, Zauberstatus, Missionsfortschritt. */
   snapshot() {
-    return { hp: this.hp, score: this.score, sand: this.sand, castT: this.active.length ? this.castT : 0, sandGot: this.sandItems.map(x => !!x.got),
+    return { hp: this.hp, score: this.score, sand: this.sand, castT: this.active.length ? this.castT : 0, toggles: [...this.toggles], sandGot: this.sandItems.map(x => !!x.got),
       mission: this.mission.snapshot ? this.mission.snapshot(this) : null, platforms: this.platformObjs.map(p => p.snapshot()) };
   }
   restoreSnapshot(s) {
     this.score = s.score; this.sand = s.sand; this.sandItems.forEach((x, i) => { x.got = !!s.sandGot[i]; });
     this.active = []; this.castT = 0;
-    if (this.spell && s.castT > 0) { this.castT = s.castT; this.active = this.spell.effects.map(e => ({ h: EFFECTS[e.type], p: e })); }   // Zauber läuft mit Restzeit weiter
+    this.toggles = new Set(s.toggles || []);                                                           // Formen (klein/groß) bleiben erhalten
+    if (this.spell && s.castT > 0 && this.spell.active.type === 'buff') this.startBuff(this.spell.active.effects, s.castT);   // Buff läuft mit Restzeit weiter weiter
     if (this.mission.restore) this.mission.restore(this, s.mission);
     this.platformObjs.forEach((p, i) => s.platforms[i] && p.restore(s.platforms[i])); this.rebuildSolids();
   }
@@ -121,23 +125,40 @@ export class Game {
   /** Zustand für die Zauberanzeige (null = kein Zauber im Level -> HUD zeigt nichts). */
   spellState() {
     if (!this.spell) return null;
-    const active = this.active.length > 0, ready = this.sand >= this.spell.cost && !active;
+    const cost = this.magic ? this.magic.cost() : this.spell.cost, active = this.active.length > 0, ready = this.sand >= cost && !active;
     const empty = this.sandItems.length > 0 && this.sandItems.every(x => x.got);
-    // status: active (läuft) · ready (bereit) · recharge (Sand weg, Aufladen erforderlich) · charging (sammeln, x / Kosten)
-    return { spell: this.spell, sand: this.sand, active, remaining: Math.max(0, this.castT), ready, weapon: this.mods.weapon, status: active ? 'active' : ready ? 'ready' : empty ? 'recharge' : 'charging' };
+    // status: active (Buff läuft) · ready (genug Traumsand für die nächste Magie) · recharge (Sand weg, Aufladen erforderlich) · charging (sammeln, x / Kosten)
+    return { spell: this.spell, sand: this.sand, cost, active, remaining: Math.max(0, this.castT), ready, form: this.magic ? this.magic.label() : '', aim: this.magic ? this.magic.constructor.aim : null,
+             status: active ? 'active' : ready ? 'ready' : empty ? 'recharge' : 'charging' };
   }
-  cast() {
-    this.sand -= this.spell.cost; this.castT = this.spell.duration;
-    this.active = this.spell.effects.map(e => ({ h: EFFECTS[e.type], p: e }));
-    this.active.forEach(a => a.h.start && a.h.start(this, a.p));
+  /** Zeitlich begrenzte Effekte starten (aktive Fähigkeit "buff"). */
+  startBuff(effects, duration) { this.castT = duration; this.active = effects.map(e => ({ h: EFFECTS[e.type], p: e })); this.active.forEach(a => a.h.start && a.h.start(this, a.p)); }
+  /**
+   * Zentrale Verarbeitung der Magie-Eingabe (halten → ziehen → loslassen). Der Zauber entscheidet selbst, was passiert:
+   * `ability.activate(direction, strength)` – die Engine kennt keine Zaubernamen. Wirkungsrichtung = ENTGEGEN der Zugrichtung (Angry-Birds-Prinzip).
+   */
+  useMagic(rel) {
+    const m = this.magic; if (!m) return;
+    let dir = { x: 1, y: 0 }, strength = 1;
+    if (m.constructor.aim === 'direction') {
+      const len = Math.hypot(rel.dx, rel.dy);
+      if (!rel.aimed || len < MG.minPull) return this.cb.onHint('✨ Zum Zielen ziehen: halten, ziehen, loslassen');
+      dir = { x: rel.dx / len, y: rel.dy / len }; strength = Math.min(1, len / MG.maxPull);
+    }
+    const ok = m.canUse(); if (ok !== true) { if (typeof ok === 'string') this.cb.onHint('✨ ' + ok); return; }
+    const cost = m.cost(); if (this.sand < cost) return this.cb.onHint('✨ Zu wenig Traumsand – sammle mehr!');
+    this.sand -= cost; m.activate(dir, strength);
   }
-  /** Multiplikatoren UND Fähigkeiten aus den aktiven Zaubereffekten neu berechnen (ohne Zauber: Standardwerte, keine Fähigkeiten). */
+  /** Multiplikatoren UND Fähigkeiten aus allen wirkenden Effekten neu berechnen: dauerhaft (passiv), Buff, umgeschaltete Form. */
   applyEffects(dt) {
-    this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1, weapon: null }; this.abilities = new Set(); this.player.abilities = this.abilities;
-    if (!this.active.length) return;
-    this.castT -= dt;
-    this.active.forEach(a => { a.h.modify && a.h.modify(this.mods, a.p, this.abilities); a.h.update && a.h.update(this, dt, a.p); });
-    if (this.castT <= 0) { this.active.forEach(a => a.h.end && a.h.end(this, a.p)); this.active = []; this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1, weapon: null }; this.abilities = new Set(); this.player.abilities = this.abilities; }
+    this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1 }; this.abilities = new Set(); this.player.abilities = this.abilities;
+    if (!this.spell) return;
+    if (this.magic) this.magic.update(dt);
+    const list = this.spell.effects.map(e => ({ h: EFFECTS[e.type], p: e }));
+    this.toggles.forEach(ab => this.abilities.add(ab));
+    if (this.magic && this.magic.cfg.type === 'toggle' && this.toggles.has(this.magic.cfg.ability)) (this.magic.cfg.effects || []).forEach(e => list.push({ h: EFFECTS[e.type], p: e }));
+    if (this.active.length) { this.castT -= dt; list.push(...this.active); if (this.castT <= 0) { this.active.forEach(a => a.h.end && a.h.end(this, a.p)); this.active = []; } }
+    list.forEach(a => { a.h.modify && a.h.modify(this.mods, a.p, this.abilities); a.h.update && a.h.update(this, dt, a.p); });
   }
   hasAbility(name) { return this.abilities.has(name); }
   /** Feste Objekte neu sammeln: aktive Plattformen (auch bewegte) + Hindernisse. */
@@ -156,12 +177,6 @@ export class Game {
   spawnProjectile(def, o) { this.projectiles.push(new Projectile(def, o)); }
   /** Plattformen bewegen/aktualisieren und die Kollisionsliste neu aufbauen. */
   updatePlatforms(dt) { this.platformObjs.forEach(pl => { pl.dx = 0; pl.dy = 0; pl.update(dt, this); }); this.rebuildSolids(); }
-  /** Heldis Fernangriff (Zauber-Effekt "weapon"): fliegt in Blickrichtung, deutlich schneller als Heldi. */
-  fire(weapon) {
-    const def = projectileRegistry.get(weapon.projectile), p = this.player; if (!def) return;
-    const dir = p.facing || 1; this.attackCd = weapon.cooldown;
-    this.spawnProjectile(def, { x: dir > 0 ? p.x + p.w : p.x - def.w, y: p.y + p.h / 2 - def.h / 2, vx: dir * def.speed, vy: 0 });
-  }
   /**
    * Projektile bewegen und Kollisionen auflösen (nur nach Teams – kein Sonderfall für einzelne Projektile):
    *  - an festen Objekten (Wände/Plattformen, nicht oneWay) und am Boden enden alle Projektile
@@ -219,7 +234,8 @@ export class Game {
   }
   loop(now, id) {
     if (!this.running || id !== this.loopId) return;
-    const frame = Math.min((now - this.last) / 1000, W.maxFrameTime); this.last = now;
+    const aim = this.input.magicAim, ts = aim && aim.state === 'aiming' ? MG.aimTimeScale : 1;     // beim Zielen läuft die Zeit langsamer
+    const frame = Math.min((now - this.last) / 1000, W.maxFrameTime) * ts; this.last = now;
     window.heldiFps = this.fps = this.fps ? this.fps * 0.9 + (1 / Math.max(frame, 1e-3)) * 0.1 : 60;
     if (!this.paused) {
       this.acc += frame;                                    // Fixed-Timestep
@@ -232,17 +248,12 @@ export class Game {
   update(dt) {
     const p = this.player;
     this.applyEffects(dt);
-    const wantsSpell = this.input.consumeSpell();                       // ohne Zauber im Level wirkungslos
-    if (this.spell) {
-      for (const s of this.sandItems) if (!s.got && s.hits(p)) { s.got = true; this.sand += SC.sandValue; }
-      if (wantsSpell && this.sand >= this.spell.cost && !this.active.length) this.cast();
-    }
+    if (this.spell) for (const sd of this.sandItems) if (!sd.got && sd.hits(p)) { sd.got = true; this.sand += SC.sandValue; }
+    const rel = this.input.consumeMagic ? this.input.consumeMagic() : null; if (rel) this.useMagic(rel);               // einheitliche Magie-Eingabe
     // Umgebung: Wasser verlangt eine FÄHIGKEIT (zone.requires, Standard 'underwater') – Engine kennt keine Zaubernamen
     const zone = this.waterAt(p), swim = !!zone && p.hasAbility(zone.requires || 'underwater');
     const env = { mode: !zone ? 'air' : swim ? 'swim' : 'float', zone, held: !!this.input.jumpHeld };
     this.envWatch(dt, env);
-    this.attackCd = Math.max(0, this.attackCd - dt);
-    if (this.input.consumeAttack && this.input.consumeAttack() && this.mods.weapon && this.attackCd <= 0) this.fire(this.mods.weapon);   // Fernangriff nur mit Waffen-Zauber
     if (this.input.consumeJump()) p.jump(this.mods, env);
     this.updatePlatforms(dt); this.applySize();
     const gnd = p.ground; if (gnd && gnd.active && (gnd.dx || gnd.dy)) { p.x += gnd.dx; p.y += gnd.dy; }          // bewegte Plattform trägt Heldi mit
@@ -285,7 +296,23 @@ export class Game {
     p.draw(ctx); ctx.shadowBlur = 0;
     if (this.active.length) { ctx.font = '22px serif'; ctx.textAlign = 'center'; ctx.fillText(this.spell.icon, p.x + p.w / 2, p.y - 6); ctx.textAlign = 'left'; }
     this.drawWater(ctx, cam, camY);
+    const aim = this.input.magicAim; if (aim && this.magic && aim.state === 'aiming') this.drawAim(ctx, aim);   // Effektvorschau in der Welt
     ctx.restore(); ctx.globalAlpha = 1;
+    if (aim && this.magic) this.drawPull(ctx, aim);                                                            // Zugband auf dem Bildschirm
+  }
+  /** Zielvorschau: Richtung/Stärke aus dem Zug (Wirkung zeigt ENTGEGEN), die Vorschau zeichnet die Fähigkeit selbst. */
+  drawAim(ctx, aim) {
+    const len = Math.hypot(aim.dx, aim.dy), m = this.magic;
+    if (m.constructor.aim === 'direction') { if (len < MG.minPull) return; m.preview(ctx, { x: aim.dx / len, y: aim.dy / len }, Math.min(1, len / MG.maxPull)); }
+    else m.preview(ctx, { x: 1, y: 0 }, 1);
+  }
+  /** Bildschirm-Overlay: Startpunkt, Zugband und Endpunkt (Finger/Maus) – wie das Gummiband bei Angry Birds. */
+  drawPull(ctx, aim) {
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); ctx.save(); ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(aim.ax, aim.ay); ctx.lineTo(aim.x, aim.y); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(aim.ax, aim.ay, 16, 0, 7); ctx.fill();                  // Startpunkt
+    ctx.fillStyle = this.spell.color; ctx.beginPath(); ctx.arc(aim.x, aim.y, 12, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke(); // Endpunkt
+    ctx.restore();
   }
   /** Wasserzonen halbtransparent über der Szene (Oberfläche mit Wellenlinie). */
   drawWater(ctx, cam, camY) {

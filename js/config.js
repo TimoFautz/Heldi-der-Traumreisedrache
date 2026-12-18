@@ -46,6 +46,14 @@ export const CAMERA_CONFIG = {
   anchorY: 0.55,           // Heldi sitzt auf dieser Höhe des Bildschirms (0 = oben, 1 = unten)
   lookDown: 0.1            // beim Fallen/Tauchen nach unten voraus schauen (Faktor auf die Fallgeschwindigkeit)
 };
+/** Einheitliche Magie-Eingabe: halten → ziehen → loslassen (Wirkung zeigt ENTGEGEN der Zugrichtung, wie bei Angry Birds). */
+export const MAGIC_CONFIG = {
+  tapMs: 250,          // Berührung kürzer als das (ohne Ziehen) = Sprung; länger = Halten
+  dragStart: 14,       // ab so vielen px Ziehen beginnt der Zielmodus
+  minPull: 26,         // Richtungs-Zauber brauchen mindestens so viel Zug, sonst Abbruch
+  maxPull: 150,        // Zuglänge (px) für volle Stärke
+  aimTimeScale: 0.35   // Spielzeit-Tempo beim Zielen (1 = normal) – hilft Kindern beim Zielen
+};
 /** Zauber-/Traumsand-Werte (zentral anpassbar). */
 export const SPELL_CONFIG = {
   sandValue: 5,          // Traumsand pro eingesammeltem Sandhäufchen

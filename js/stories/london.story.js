@@ -28,7 +28,7 @@ export const londonStory = {
     say("Aufseher", "Hilfe! Ein Boggart hat die Glocke von Big Ben gestohlen!"),
     say("Erzähler", "Der Boggart klemmt sich die Glocke unter den Arm und rennt davon!", { add: [actor("boggart", 0.45, 0.5, { vx: 0.5 })] }),
     say("Jonah", "Hinterher! Den fangen wir!"),
-    say("Heldi", "Sammle Traumsand ✨. Mit genug davon wirke ich den Blitzdrachen-Zauber: Taste R oder Gerät schütteln!"),
+    say("Heldi", "Sammle Traumsand ✨. Mit dem Blitzdrachen-Zauber sprinte ich blitzschnell: einmal halten und loslassen!"),
     say("Heldi", "Dann bist du blitzschnell und holst den Boggart ein.")
   ],
   resolutionDialogue: [

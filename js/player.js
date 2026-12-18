@@ -7,7 +7,7 @@ import { stepBody } from './physics.js';
 import { PLAYER_CONFIG as C } from './config.js';
 const NO_MODS = { speed: 1, jump: 1, gravity: 1, enemy: 1 };
 export class Player {
-  constructor(groundY) { this.baseW = 48; this.baseH = 40; this.scale = 1; this.w = 48; this.h = 40; this.x = 120; this.y = groundY - this.h; this.vy = 0; this.groundY = groundY; this.onGround = true; this.knock = 0; this.blockedX = false; this.noPin = 0; this.abilities = new Set(); this.facing = 1; }
+  constructor(groundY) { this.baseW = 48; this.baseH = 40; this.scale = 1; this.w = 48; this.h = 40; this.x = 120; this.y = groundY - this.h; this.vy = 0; this.groundY = groundY; this.onGround = true; this.knock = 0; this.blockedX = false; this.noPin = 0; this.abilities = new Set(); this.facing = 1; this.dash = null; this.boostX = 0; }
   /** Fähigkeiten kommen von Zaubern (Game füllt `abilities`). Levelobjekte fragen NUR hiernach, nie nach Zaubernamen. */
   hasAbility(name) { return this.abilities.has(name); }
   /**
@@ -42,7 +42,13 @@ export class Player {
    * @param {{mode:string,zone:object,held:boolean}} env Umgebung: Luft / schwimmen (Fähigkeit "underwater") / an der Oberfläche treiben (ohne Fähigkeit)
    */
   update(dt, dir, solids, world, mods = NO_MODS, env = { mode: 'air' }) {
-    if (dir) this.facing = dir > 0 ? 1 : -1;                // Blickrichtung (Fernangriff, Kamera-Vorausschau)
+    if (dir) this.facing = dir > 0 ? 1 : -1;
+    if (this.dash) {                                        // aktive Fähigkeit "dash": Schub in Zielrichtung (keine Schwerkraft)
+      const d = this.dash; d.t -= dt; this.vy = d.vy;
+      stepBody(this, dt, d.vx, solids, this.groundY, world, 0, C.maxFallSpeed);
+      if (d.t <= 0) { this.vy = d.vy * 0.3; this.boostX = d.vx * 0.3; this.dash = null; }
+      return;
+    }                // Blickrichtung (Fernangriff, Kamera-Vorausschau)
     this.knock *= Math.max(0, 1 - dt * 10); this.noPin = Math.max(0, this.noPin - dt);
     let g = C.gravity * mods.gravity, sp = C.moveSpeed * mods.speed, target = 0;
     if (env.mode === 'swim') {                              // tauchen: langsam, fast schwerelos
@@ -56,7 +62,8 @@ export class Player {
       else g *= 0.6;
     }
     const maxFall = this.hasAbility('glide') && !this.onGround ? C.glideFall : C.maxFallSpeed;   // Fähigkeit glide: langsames Gleiten statt Fallen
-    stepBody(this, dt, dir * sp + this.knock, solids, this.groundY, world, g, maxFall);
+    this.boostX *= Math.max(0, 1 - dt * 3);                 // seitlicher Schub (Luftsprung) klingt langsam ab
+    stepBody(this, dt, dir * sp + this.knock + this.boostX, solids, this.groundY, world, g, maxFall);
     if (target && Math.abs(target - (this.y + this.h)) < 8) this.onGround = true;   // an der Oberfläche darf man herausspringen
   }
   draw(ctx) { Assets.draw(ctx, 'heldi', this.x, this.y, this.w, this.h); }

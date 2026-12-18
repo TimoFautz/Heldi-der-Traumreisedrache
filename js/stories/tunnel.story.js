@@ -16,7 +16,7 @@ export const tunnelStory = {
     say('Jonah', 'Da ist ein ganz schmaler Tunnel!')
   ],
   flightDialogue: [
-    say('Heldi', 'Mit dem Schrumpfdrachen-Zauber werde ich winzig klein.'),
+    say('Heldi', 'Mit dem Schrumpfdrachen-Zauber werde ich winzig klein. Dafür halte ich und lasse wieder los.'),
     say('Heldi', 'Dann passe ich durch schmale Tunnel und Spalten.')
   ],
   problemDialogue: [
