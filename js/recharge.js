@@ -13,7 +13,7 @@ export const RECHARGE = {
     guaranteesRefill: true, defaults: { delay: 1.5 },
     update(g, dt, cfg, st) {
       const all = g.sandItems.length > 0 && g.sandItems.every(s => s.got);
-      const cond = all && !g.active.length && g.sand < g.spell.cost;
+      const cond = all && !g.spellMgr.isActive && g.sand < g.spell.cost;       // alles eingesammelt, kein Zauber aktiv, keiner bereit
       st.t = cond ? (st.t || 0) + dt : 0;
       if (st.t >= cfg.delay) { g.respawnSand(); st.t = 0; }
     }

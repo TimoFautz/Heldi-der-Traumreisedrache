@@ -1,10 +1,8 @@
 /**
  * Ability.js – Zweck: BASISKLASSE der aktiven Magie. Vertrag mit der zentralen Magie-Eingabe (Halten → Ziehen → Loslassen):
- *   static aim = 'direction' | 'instant'   direction: die Ziehrichtung entscheidet (Wirkung zeigt ENTGEGEN der Zugrichtung)
- *                                          instant:   Richtung egal (Größe wechseln, Buff) – Loslassen genügt
+ *   static aim = 'direction'               die Ziehrichtung entscheidet (Wirkung zeigt ENTGEGEN der Zugrichtung)
  *   activate(direction, strength)          Wirkung ausführen. direction = Einheitsvektor {x, y} der WIRKUNG (Welt = Bildschirm-Ausrichtung),
  *                                          strength = 0..1 (Zuglänge). Die Eingabe wird nur EINMAL zentral verarbeitet (input.js → game.js).
- *   cost()                                 Traumsand-Kosten dieser Nutzung (Standard: spell.cost)
  *   canUse() -> true | Hinweistext         Voraussetzungen (z. B. nur in der Luft)
  *   preview(ctx, dir, strength)            Effektvorschau beim Zielen (Weltkoordinaten, Kamera ist schon angewendet)
  *   label()                                kurzer Text für das HUD (z. B. Form: klein)
@@ -14,7 +12,6 @@ export class Ability {
   static aim = 'direction';
   constructor(cfg, g, spell) { this.cfg = cfg; this.g = g; this.spell = spell; this.cooldownT = 0; }
   update(dt) { this.cooldownT = Math.max(0, this.cooldownT - dt); }
-  cost() { return this.spell.cost; }
   canUse() { return this.cooldownT > 0 ? false : true; }
   activate(direction, strength) {}
   preview(ctx, dir, strength) { this.arrow(ctx, dir, 50 + 130 * strength); }

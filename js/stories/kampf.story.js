@@ -17,7 +17,7 @@ export const kampfStory = {
   ],
   flightDialogue: [
     say('Heldi', 'Dort spucken Boggarts Schleim. Ausweichen ist klug!'),
-    say('Heldi', 'Mit dem Kampfdrachen-Zauber verschieße ich Feuerbälle. Halten, ziehen, loslassen: Ziehe immer in die Gegenrichtung, in die der Zauber wirken soll.')
+    say('Heldi', 'Mit Traumsand lade ich den Kampfdrachen auf. Dann drücke ich R oder schüttle das Gerät. Zum Schießen ziehe ich entgegen der Richtung und lasse los – schon fliegt ein Feuerball.')
   ],
   problemDialogue: [
     say('Erzähler', 'Im Schleimwald lauern Boggarts hinter Kisten und Bäumen.', { add: [] }),

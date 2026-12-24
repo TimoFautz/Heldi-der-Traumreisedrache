@@ -16,7 +16,7 @@ import { Assets } from './assets.js';
 import { normalizeLevel } from './levels.js';
 import { MISSIONS } from './missions.js';
 import { SPELLS } from './spells.js';
-import { abilityRegistry } from './abilities/index.js';
+import { SpellManager } from './spellManager.js';
 import { RECHARGE, rechargeOf } from './recharge.js';
 import { EFFECTS } from './effects.js';
 import { WORLD_CONFIG as W, PLAYER_CONFIG as C, SPELL_CONFIG as SC, CAMERA_CONFIG as CC, ABILITY_SCALES, MAGIC_CONFIG as MG } from './config.js';
@@ -58,9 +58,9 @@ export class Game {
     if (L.start) { this.player.x = L.start.x; this.player.y = L.start.y; }
     this.maxHp = lv.maxHp ?? C.maxHp; this.hp = this.maxHp;
     // Zauber & Traumsand: nur wenn das Level einen Zauber definiert
-    this.spell = lv.spell ? SPELLS[lv.spell] : null; this.sand = 0; this.active = []; this.castT = 0; this.toggles = new Set();   // active = laufende Buffs, toggles = umgeschaltete Formen
-    this.magic = this.spell && this.spell.active ? abilityRegistry.create(this.spell.active, this, this.spell) : null;          // die aktive Magie dieser Drachenform
-    this.input.magicEnabled = !!this.magic;
+    // Zauber: Zustandsmaschine (CHARGING → READY → ACTIVE → EXPIRED). Ohne Zauber im Level gibt es weder Traumsand noch Zauberzustand.
+    this.spell = lv.spell ? SPELLS[lv.spell] : null; this.sand = 0;
+    this.spellMgr = this.spell ? new SpellManager(this, this.spell) : null; this.input.magicEnabled = false; if (this.input.cancelMagic) this.input.cancelMagic();
     this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1 }; this.abilities = new Set();
     this.sandItems = this.spell ? L.sand.map(s => new Collectible(s.x, s.y, 'dreamsand', 24)) : [];
     // Aufladen: Mechaniken aus dem Level (Standard sandRespawn), völlig getrennt von der Zauberlogik
@@ -82,14 +82,12 @@ export class Game {
   get hasCheckpoint() { return !!this.lastSave.cp; }
   /** Fortschritt als reines Datenobjekt (Checkpoint): Lebenspunkte, Punkte, Traumsand, Zauberstatus, Missionsfortschritt. */
   snapshot() {
-    return { hp: this.hp, score: this.score, sand: this.sand, castT: this.active.length ? this.castT : 0, toggles: [...this.toggles], sandGot: this.sandItems.map(x => !!x.got),
+    return { hp: this.hp, score: this.score, sand: this.sand, spell: this.spellMgr ? this.spellMgr.snapshot() : null, sandGot: this.sandItems.map(x => !!x.got),
       mission: this.mission.snapshot ? this.mission.snapshot(this) : null, platforms: this.platformObjs.map(p => p.snapshot()) };
   }
   restoreSnapshot(s) {
     this.score = s.score; this.sand = s.sand; this.sandItems.forEach((x, i) => { x.got = !!s.sandGot[i]; });
-    this.active = []; this.castT = 0;
-    this.toggles = new Set(s.toggles || []);                                                           // Formen (klein/groß) bleiben erhalten
-    if (this.spell && s.castT > 0 && this.spell.active.type === 'buff') this.startBuff(this.spell.active.effects, s.castT);   // Buff läuft mit Restzeit weiter weiter
+    if (this.spellMgr) this.spellMgr.restore(s.spell);                                                 // Zauberzustand (aktiv mit Restzeit / aufladend)
     if (this.mission.restore) this.mission.restore(this, s.mission);
     this.platformObjs.forEach((p, i) => s.platforms[i] && p.restore(s.platforms[i])); this.rebuildSolids();
   }
@@ -123,42 +121,17 @@ export class Game {
     if (this.hp <= 0) this.die();
   }
   /** Zustand für die Zauberanzeige (null = kein Zauber im Level -> HUD zeigt nichts). */
+  /** Zustand für das HUD (null = kein Zauber im Level → nichts anzeigen). */
   spellState() {
-    if (!this.spell) return null;
-    const cost = this.magic ? this.magic.cost() : this.spell.cost, active = this.active.length > 0, ready = this.sand >= cost && !active;
+    const m = this.spellMgr; if (!m) return null;
     const empty = this.sandItems.length > 0 && this.sandItems.every(x => x.got);
-    // status: active (Buff läuft) · ready (genug Traumsand für die nächste Magie) · recharge (Sand weg, Aufladen erforderlich) · charging (sammeln, x / Kosten)
-    return { spell: this.spell, sand: this.sand, cost, active, remaining: Math.max(0, this.castT), ready, form: this.magic ? this.magic.label() : '', aim: this.magic ? this.magic.constructor.aim : null,
-             status: active ? 'active' : ready ? 'ready' : empty ? 'recharge' : 'charging' };
+    return { spell: this.spell, state: m.state, sand: this.sand, cost: m.cost, remaining: Math.max(0, m.remaining), hasActive: !!m.ability, recharge: m.state === 'charging' && empty };
   }
-  /** Zeitlich begrenzte Effekte starten (aktive Fähigkeit "buff"). */
-  startBuff(effects, duration) { this.castT = duration; this.active = effects.map(e => ({ h: EFFECTS[e.type], p: e })); this.active.forEach(a => a.h.start && a.h.start(this, a.p)); }
-  /**
-   * Zentrale Verarbeitung der Magie-Eingabe (halten → ziehen → loslassen). Der Zauber entscheidet selbst, was passiert:
-   * `ability.activate(direction, strength)` – die Engine kennt keine Zaubernamen. Wirkungsrichtung = ENTGEGEN der Zugrichtung (Angry-Birds-Prinzip).
-   */
-  useMagic(rel) {
-    const m = this.magic; if (!m) return;
-    let dir = { x: 1, y: 0 }, strength = 1;
-    if (m.constructor.aim === 'direction') {
-      const len = Math.hypot(rel.dx, rel.dy);
-      if (!rel.aimed || len < MG.minPull) return this.cb.onHint('✨ Zum Zielen ziehen: halten, ziehen, loslassen');
-      dir = { x: rel.dx / len, y: rel.dy / len }; strength = Math.min(1, len / MG.maxPull);
-    }
-    const ok = m.canUse(); if (ok !== true) { if (typeof ok === 'string') this.cb.onHint('✨ ' + ok); return; }
-    const cost = m.cost(); if (this.sand < cost) return this.cb.onHint('✨ Zu wenig Traumsand – sammle mehr!');
-    this.sand -= cost; m.activate(dir, strength);
-  }
-  /** Multiplikatoren UND Fähigkeiten aus allen wirkenden Effekten neu berechnen: dauerhaft (passiv), Buff, umgeschaltete Form. */
+  /** Multiplikatoren UND Fähigkeiten aus den wirkenden Effekten neu berechnen – passive Effekte gelten NUR im Zustand ACTIVE. */
   applyEffects(dt) {
     this.mods = { speed: 1, jump: 1, gravity: 1, enemy: 1 }; this.abilities = new Set(); this.player.abilities = this.abilities;
-    if (!this.spell) return;
-    if (this.magic) this.magic.update(dt);
-    const list = this.spell.effects.map(e => ({ h: EFFECTS[e.type], p: e }));
-    this.toggles.forEach(ab => this.abilities.add(ab));
-    if (this.magic && this.magic.cfg.type === 'toggle' && this.toggles.has(this.magic.cfg.ability)) (this.magic.cfg.effects || []).forEach(e => list.push({ h: EFFECTS[e.type], p: e }));
-    if (this.active.length) { this.castT -= dt; list.push(...this.active); if (this.castT <= 0) { this.active.forEach(a => a.h.end && a.h.end(this, a.p)); this.active = []; } }
-    list.forEach(a => { a.h.modify && a.h.modify(this.mods, a.p, this.abilities); a.h.update && a.h.update(this, dt, a.p); });
+    if (!this.spellMgr || !this.spellMgr.isActive) return;
+    this.spell.effects.map(e => ({ h: EFFECTS[e.type], p: e })).forEach(a => { a.h.modify && a.h.modify(this.mods, a.p, this.abilities); a.h.update && a.h.update(this, dt, a.p); });
   }
   hasAbility(name) { return this.abilities.has(name); }
   /** Feste Objekte neu sammeln: aktive Plattformen (auch bewegte) + Hindernisse. */
@@ -247,9 +220,13 @@ export class Game {
   }
   update(dt) {
     const p = this.player;
+    if (this.spellMgr) this.spellMgr.update(dt);                                  // Countdown/Zustandswechsel (steht bei Pause still)
     this.applyEffects(dt);
     if (this.spell) for (const sd of this.sandItems) if (!sd.got && sd.hits(p)) { sd.got = true; this.sand += SC.sandValue; }
-    const rel = this.input.consumeMagic ? this.input.consumeMagic() : null; if (rel) this.useMagic(rel);               // einheitliche Magie-Eingabe
+    if (this.spellMgr) {
+      if (this.input.consumeActivate && this.input.consumeActivate()) this.spellMgr.activateSpell();               // R / Schütteln: NUR die Verwandlung aktivieren
+      const rel = this.input.consumeMagic ? this.input.consumeMagic() : null; if (rel) this.spellMgr.handleRelease(rel);   // Slingshot: aktive Fähigkeit ausführen
+    }
     // Umgebung: Wasser verlangt eine FÄHIGKEIT (zone.requires, Standard 'underwater') – Engine kennt keine Zaubernamen
     const zone = this.waterAt(p), swim = !!zone && p.hasAbility(zone.requires || 'underwater');
     const env = { mode: !zone ? 'air' : swim ? 'swim' : 'float', zone, held: !!this.input.jumpHeld };
@@ -292,19 +269,18 @@ export class Game {
     this.obstacles.forEach(o => o.draw(ctx)); this.hazards.forEach(h => h.draw(ctx)); this.npc.draw(ctx); this.mission.draw(ctx, this, this.m);
     this.enemies.forEach(e => e.draw(ctx)); this.projectiles.forEach(pr => pr.draw(ctx)); this.sandItems.filter(si => !si.got).forEach(si => si.draw(ctx));
     if (this.hitT > 0) ctx.globalAlpha = Math.floor(this.hitT * 10) % 2 ? 0.3 : 1;                // Blinken in der Unverwundbarkeit
-    if (this.active.length) { ctx.shadowColor = this.spell.color; ctx.shadowBlur = 30; }           // Zauber-Aura (Farbe aus der Definition)
+    if (this.spellMgr && this.spellMgr.isActive) { ctx.shadowColor = this.spell.color; ctx.shadowBlur = 30; }           // Zauber-Aura (Farbe aus der Definition)
     p.draw(ctx); ctx.shadowBlur = 0;
-    if (this.active.length) { ctx.font = '22px serif'; ctx.textAlign = 'center'; ctx.fillText(this.spell.icon, p.x + p.w / 2, p.y - 6); ctx.textAlign = 'left'; }
+    if (this.spellMgr && this.spellMgr.isActive) { ctx.font = '22px serif'; ctx.textAlign = 'center'; ctx.fillText(this.spell.icon, p.x + p.w / 2, p.y - 6); ctx.textAlign = 'left'; }
     this.drawWater(ctx, cam, camY);
-    const aim = this.input.magicAim; if (aim && this.magic && aim.state === 'aiming') this.drawAim(ctx, aim);   // Effektvorschau in der Welt
+    const aim = this.input.magicAim; if (aim && this.spellMgr && this.spellMgr.ability && aim.state === 'aiming') this.drawAim(ctx, aim);   // Effektvorschau in der Welt
     ctx.restore(); ctx.globalAlpha = 1;
-    if (aim && this.magic) this.drawPull(ctx, aim);                                                            // Zugband auf dem Bildschirm
+    if (aim && this.spellMgr && this.spellMgr.ability) this.drawPull(ctx, aim);                                                            // Zugband auf dem Bildschirm
   }
   /** Zielvorschau: Richtung/Stärke aus dem Zug (Wirkung zeigt ENTGEGEN), die Vorschau zeichnet die Fähigkeit selbst. */
   drawAim(ctx, aim) {
-    const len = Math.hypot(aim.dx, aim.dy), m = this.magic;
-    if (m.constructor.aim === 'direction') { if (len < MG.minPull) return; m.preview(ctx, { x: aim.dx / len, y: aim.dy / len }, Math.min(1, len / MG.maxPull)); }
-    else m.preview(ctx, { x: 1, y: 0 }, 1);
+    const len = Math.hypot(aim.dx, aim.dy), m = this.spellMgr.ability;
+    if (len >= MG.minPull) m.preview(ctx, { x: aim.dx / len, y: aim.dy / len }, Math.min(1, len / MG.maxPull));
   }
   /** Bildschirm-Overlay: Startpunkt, Zugband und Endpunkt (Finger/Maus) – wie das Gummiband bei Angry Birds. */
   drawPull(ctx, aim) {

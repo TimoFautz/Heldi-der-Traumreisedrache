@@ -3,8 +3,7 @@
  *   shoot    Projektil verschießen            { projectile, cooldown }                     (Kampfdrache: Feuerball)
  *   dash     kurzer Schub in Zielrichtung     { speed, duration }                          (Wasserdrache: Wasserschub)
  *   airJump  zusätzlicher Sprung in der Luft  { power }                                    (Winddrache: Luftsprung)
- *   toggle   Fähigkeit/Größe ein-/ausschalten { ability, effects? }  Richtung egal          (Schrumpf-/Riesendrache)
- *   buff     zeitlich begrenzte Effekte       { effects, duration }  Richtung egal          (Blitzdrache: Sprint)
+ * Die Wirkungen sind nur im Zustand ACTIVE nutzbar (SpellManager). Größe/Sprint u. Ä. sind keine aktiven Fähigkeiten, sondern passive Effekte der Verwandlung.
  */
 import { Ability } from './Ability.js';
 import { projectileRegistry } from '../projectiles/index.js';
@@ -35,18 +34,4 @@ export class AirJumpAbility extends Ability {
     p.vy = dir.y * pw; p.boostX = dir.x * pw * 0.9;           // seitlicher Schub klingt langsam ab
   }
   preview(ctx, dir, s) { this.arrow(ctx, dir, 60 + 110 * s, '#b2dfdb'); }
-}
-export class ToggleAbility extends Ability {
-  static aim = 'instant';
-  get on() { return this.g.toggles.has(this.cfg.ability); }
-  cost() { return this.on ? 0 : this.spell.cost; }            // Zurückschalten ist kostenlos (nie in einer Form gefangen)
-  activate() { if (this.on) this.g.toggles.delete(this.cfg.ability); else this.g.toggles.add(this.cfg.ability); }
-  label() { return this.on ? `Form: ${this.cfg.formName || this.cfg.ability}` : ''; }
-  preview(ctx) { const p = this.g.player; ctx.save(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.arc(p.x + p.w / 2, p.y + p.h / 2, Math.max(p.w, p.h) * 0.9, 0, 7); ctx.stroke(); ctx.restore(); }
-}
-export class BuffAbility extends Ability {
-  static aim = 'instant';
-  canUse() { return this.g.active.length ? 'Wirkt noch!' : true; }
-  activate() { this.g.startBuff(this.cfg.effects, this.cfg.duration ?? 4); }
-  preview(ctx) { ToggleAbility.prototype.preview.call(this, ctx); }
 }

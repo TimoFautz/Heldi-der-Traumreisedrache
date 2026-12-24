@@ -58,6 +58,7 @@ export const MAGIC_CONFIG = {
 export const SPELL_CONFIG = {
   sandValue: 5,          // Traumsand pro eingesammeltem Sandhäufchen
   shakeThreshold: 15,    // Beschleunigungssprung (m/s²) zwischen zwei Sensor-Events = "kräftiges Schütteln"
+  expiredHold: 1.5,      // so lange bleibt der Zustand EXPIRED ("Zauber beendet") sichtbar, bevor wieder CHARGING/READY gilt
   sandRespawnDelay: 1.5, // (Standard der Mechanik sandRespawn, siehe recharge.js)
   shakeCooldown: 0.8     // Sekunden Pause zwischen zwei erkannten Schüttelbewegungen
 };

@@ -22,7 +22,7 @@ export const schattenStory = {
   problemDialogue: [
     say('Erzähler', 'Zwischen den Bäumen steht eine hohe, dunkle Gestalt: der Slenderman.'),
     say('Jonah', 'Wir müssen ihn stoppen!'),
-    say('Heldi', 'Sammle Traumsand und triff ihn mit Feuerbällen: halten, ziehen, loslassen. Keine Angst, ich bin bei dir!')
+    say('Heldi', 'Sammle Traumsand, aktiviere den Kampfdrachen (R oder schütteln) und triff ihn dann mit Feuerbällen: ziehen und loslassen. Keine Angst, ich bin bei dir!')
   ],
   resolutionDialogue: [
     say('Erzähler', 'Der Slenderman löst sich in Nebel auf. Der Traumwald ist wieder friedlich.'),
