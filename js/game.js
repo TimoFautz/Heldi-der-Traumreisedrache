@@ -65,7 +65,7 @@ export class Game {
     this.sandItems = this.spell ? L.sand.map(s => new Collectible(s.x, s.y, 'dreamsand', 24)) : [];
     // Aufladen: Mechaniken aus dem Level (Standard sandRespawn), völlig getrennt von der Zauberlogik
     this.recharge = this.spell ? rechargeOf(lv).map(c => ({ def: RECHARGE[c.type], cfg: { ...RECHARGE[c.type].defaults, ...c }, st: {} })) : [];
-    this.projectiles = []; this.lookX = 0;
+    this.projectiles = []; this.lookX = 0; this.camPrevX = 0; this.stillT = 0; this.moveDir = 0;
     this.toastCool = 0; this.floatT = 0; this.trapX = 0; this.deaths = 0;
     this.score = 0; this.hitT = 0; this.cd = 1; this.acc = 0; this.finished = false;
     this.mission.setup(this, this.m); this.snapCamera();
@@ -188,7 +188,10 @@ export class Game {
   }
   /** Wasserzone, in der Heldis Mittelpunkt liegt (oder null). */
   waterAt(p) { const cx = p.x + p.w / 2, cy = p.y + p.h / 2; return this.water.find(z => cx >= z.x && cx <= z.x + z.w && cy >= z.y && cy <= z.y + z.h) || null; }
-  /** Kamera-Zielposition: Heldi in der Mitte, dazu Vorausschau in Laufrichtung (this.lookX) – Gegner erscheinen früher im Bild. Vertikal: folgt bei hohen Welten. */
+  /**
+   * Kamera-Zielposition: Heldi in der Bildmitte + Blickversatz `lookX` in die TATSÄCHLICHE Bewegungsrichtung (kleiner Versatz: Heldi bleibt bei ~40–60 %).
+   * An den Levelgrenzen wird geklemmt (Heldi darf dort von der Mitte abweichen). Vertikal: folgt bei hohen Welten (unverändert).
+   */
   camTarget() {
     const p = this.player, H = this.H;
     const tx = Math.max(0, Math.min(Math.max(0, this.world - this.viewW), p.x + p.w / 2 + this.lookX - this.viewW / 2));
@@ -196,14 +199,30 @@ export class Game {
       : Math.max(0, Math.min(H - this.viewH, p.y + p.h / 2 - this.viewH * CC.anchorY + Math.max(-60, Math.min(120, p.vy * CC.lookDown))));
     return { tx, ty };
   }
-  lookDistance() { return Math.min(CC.lookAheadDistance, this.viewW * CC.lookAheadMax); }   // auf schmalen Bildschirmen weniger Vorausschau
-  snapCamera() { this.lookX = (this.player.facing || 1) * this.lookDistance(); const t = this.camTarget(); this.camX = t.tx; this.camY = t.ty; }
-  /** Weiches Folgen (zeitschrittunabhängig umgerechnet aus CAMERA_CONFIG.smoothing): kein hektisches Springen der Ansicht. */
+  lookDistance() { return Math.min(CC.lookAheadDistance, this.viewW * CC.lookAheadMax); }   // auf schmalen Bildschirmen weniger Versatz
+  /** Kamera sofort an die Zielposition setzen (Levelstart, Respawn): Heldi steht → Bildmitte, kein Blickversatz. */
+  snapCamera() { this.lookX = 0; this.camPrevX = this.player.x; this.stillT = CC.stopDelay; this.moveDir = 0; const t = this.camTarget(); this.camX = t.tx; this.camY = t.ty; }
+  /**
+   * Weiches Folgen (alle Glättungen bildratenunabhängig). Horizontal:
+   *  1. tatsächliche Geschwindigkeit messen (nicht die gedrückte Taste); unter stopThreshold für stopDelay s = Stillstand
+   *  2. Stillstand → Blickversatz sanft → 0 (returnToCenterSmoothing); Bewegung → Versatz in Bewegungsrichtung (lookSmoothing);
+   *     Richtungswechsel → directionChangeSmoothing; Zielen (aimingStabilization) → Versatz sanft zur Mitte, NIE abhängig von der Zielrichtung
+   *  3. Kameraposition folgt dem Ziel (followSmoothing)
+   */
   updateCamera(dt) {
-    const f = s => 1 - Math.pow(1 - s, dt * 60);
-    this.lookX += ((this.player.facing || 1) * this.lookDistance() - this.lookX) * f(CC.lookSmoothing);
+    const p = this.player, f = s => 1 - Math.pow(1 - s, dt * 60);
+    const v = (p.x - this.camPrevX) / dt; this.camPrevX = p.x;
+    if (Math.abs(v) < CC.stopThreshold) this.stillT += dt; else { this.stillT = 0; this.moveDir = Math.sign(v); }
+    const aim = this.input.magicAim, aiming = CC.aimingStabilization && !!aim && aim.state === 'aiming';
+    const target = !aiming && this.stillT < CC.stopDelay ? this.moveDir * this.lookDistance() : 0;
+    const k = target === 0 ? (aiming ? CC.aimSmoothing : CC.returnToCenterSmoothing)
+      : (this.lookX !== 0 && Math.sign(this.lookX) !== Math.sign(target)) ? CC.directionChangeSmoothing : CC.lookSmoothing;
+    // Beim Zielen läuft die Spielzeit langsamer (MAGIC_CONFIG.aimTimeScale): das Abbremsen des Blickversatzes rechnet deshalb in ECHTZEIT, sonst wirkt es kaum
+    const fa = s => 1 - Math.pow(1 - s, dt * 60 / MG.aimTimeScale);
+    this.lookX += (target - this.lookX) * (target === 0 && aiming ? fa(k) : f(k));
     const t = this.camTarget();
-    this.camX += (t.tx - this.camX) * f(CC.smoothing); this.camY += (t.ty - this.camY) * f(CC.smoothingY);
+    this.camX += (t.tx - this.camX) * f(aiming ? CC.followSmoothing * 0.5 : CC.followSmoothing);   // beim Zielen: Kamerabewegung sanft abgebremst
+    this.camY += (t.ty - this.camY) * f(CC.smoothingY);
   }
   loop(now, id) {
     if (!this.running || id !== this.loopId) return;

@@ -36,15 +36,22 @@ export const WORLD_CONFIG = {
 };
 /** Fähigkeit -> Größenfaktor von Heldi (Kollisionsbox skaliert mit). Mehrere Fähigkeiten multiplizieren sich. */
 export const ABILITY_SCALES = { shrink: 0.5, grow: 1.6 };
-/** Kamera: folgt Heldi horizontal (mit Vorausschau in Laufrichtung) und vertikal (Springen, Klettern, Fallen, Tauchen). */
+/** Kamera: folgt Heldi horizontal (Vorausschau nur bei echter Bewegung, im Stand zentriert) und vertikal (Springen, Klettern, Fallen, Tauchen, Fliegen). */
 export const CAMERA_CONFIG = {
-  lookAheadDistance: 250,  // so viele px schaut die Kamera in Laufrichtung voraus (auf schmalen Bildschirmen höchstens lookAheadMax * Bildbreite)
-  lookAheadMax: 0.3,
-  smoothing: 0.1,          // Glättung je 1/60-s-Schritt (0..1, kleiner = weicher), zeitschrittunabhängig umgerechnet
-  smoothingY: 0.08,        // vertikales Folgen
-  lookSmoothing: 0.025,    // wie weich die Vorausschau beim Richtungswechsel umschwenkt
-  anchorY: 0.55,           // Heldi sitzt auf dieser Höhe des Bildschirms (0 = oben, 1 = unten)
-  lookDown: 0.1            // beim Fallen/Tauchen nach unten voraus schauen (Faktor auf die Fallgeschwindigkeit)
+  // Blick voraus: NUR bei tatsächlicher Bewegung (gemessene Geschwindigkeit), im Stand kehrt die Kamera sanft zur Bildmitte zurück
+  lookAheadDistance: 150,        // so viele px schaut die Kamera in Bewegungsrichtung voraus (maximal)
+  lookAheadMax: 0.10,            // …höchstens dieser Anteil der Bildbreite: 0.10 → Heldi bleibt bei 40–60 % der Bildbreite
+  followSmoothing: 0.12,         // Kamera folgt der Zielposition (je 1/60-s-Schritt, 0..1; kleiner = weicher; bildratenunabhängig umgerechnet)
+  lookSmoothing: 0.06,           // der Blick voraus baut sich beim Loslaufen so weich auf
+  directionChangeSmoothing: 0.07, // Richtungswechsel: sanftes Umschwenken des Blicks von der alten zur neuen Seite
+  returnToCenterSmoothing: 0.08, // Stillstand: sanft zurück zur Bildmitte (Blickversatz → 0)
+  stopThreshold: 5,              // unter dieser Geschwindigkeit (px/s) gilt Heldi als stehend …
+  stopDelay: 0.15,               // … wenn das so lange (s) anhält – kein Hin- und Herspringen bei winzigen Bewegungen
+  aimingStabilization: true,     // beim Zielen (Slingshot): kein Versatz durch Laufrichtung/Zielrichtung, Blick wird sanft zur Mitte abgebremst
+  aimSmoothing: 0.04,            // so langsam kehrt der Blickversatz beim Zielen zur Mitte zurück
+  smoothingY: 0.08,              // vertikales Folgen (Springen, Klettern, Fallen, Tauchen, Fliegen)
+  anchorY: 0.55,                 // Heldi sitzt auf dieser Höhe des Bildschirms (0 = oben, 1 = unten)
+  lookDown: 0.1                  // beim Fallen/Tauchen nach unten voraus schauen (Faktor auf die Fallgeschwindigkeit)
 };
 /** Einheitliche Magie-Eingabe: halten → ziehen → loslassen (Wirkung zeigt ENTGEGEN der Zugrichtung, wie bei Angry Birds). */
 export const MAGIC_CONFIG = {
